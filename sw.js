@@ -1,6 +1,6 @@
 // Keeps the app working in the gym without signal.
-const C = 'pt-v22';
-const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './splash-192.png', './splash-512.png'];
+const C = 'pt-v23';
+const SHELL = ['./', './index.html', './manifest.json', './icon2-192.png', './icon2-512.png', './apple-touch-icon2.png', './launch2-192.png', './launch2-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('slow')), ms))]);
@@ -40,7 +40,7 @@ self.addEventListener('message', e => {
       try {
         await self.registration.showNotification(mmss(left) + ' left', {
           tag: 'rest', body: 'Resting · ' + body, silent: true, renotify: false, timestamp: end,
-          icon: 'icon-192.png', badge: 'splash-192.png', data: { end }
+          icon: 'icon2-192.png', badge: 'splash-192.png', data: { end }
         });
       } catch (_) {}
       await sleep(Math.max(200, (end - Date.now()) % 1000 || 1000));
@@ -49,7 +49,7 @@ self.addEventListener('message', e => {
     try {
       await self.registration.showNotification('0:00 · Go!', {
         tag: 'rest', renotify: true, requireInteraction: true, body,
-        vibrate: [300, 100, 300, 100, 600], icon: 'icon-192.png', badge: 'splash-192.png'
+        vibrate: [300, 100, 300, 100, 600], icon: 'icon2-192.png', badge: 'splash-192.png'
       });
     } catch (_) {}
   })());
