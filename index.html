@@ -380,6 +380,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 #tnum{font-size:46px;line-height:1}
 #tlabel{font-size:12px;color:#a9acb3;max-width:104px;line-height:1.25;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tside{display:grid;gap:8px}.tside.l{justify-items:start}.tside.r{justify-items:end}
+#tfloat svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}#tfloat .fl{fill:currentColor;stroke:none}#tfloat[aria-pressed=true]{background:#ff4d2e;color:#fff}#tfloat[hidden]{display:none}
 #timer button{width:64px;height:48px;border-radius:999px;border:0;background:#24272d;color:#f2f2ef;font-weight:600;font-size:16px}
 #timer .pri{background:#f2f2ef;color:#121316;width:72px;height:56px}
 #timer.go{background:var(--acc)}#timer.go #tlabel{color:#fff;font-weight:600}#timer.go .trk{stroke:rgba(255,255,255,.3)}#timer.go #tarc{stroke:#fff}#timer.go button{background:rgba(255,255,255,.2)}#timer.go .pri{background:#fff;color:var(--acc)}
@@ -388,7 +389,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 <div id="timer" hidden>
 <div class="tside l"><button id="tminus" aria-label="Minus 15 seconds">−15</button><button id="tplus" aria-label="Plus 15 seconds">+15</button></div>
 <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="54"/><circle id="tarc" cx="60" cy="60" r="54" stroke-dasharray="339.3" stroke-dashoffset="0"/></svg><div class="rin"><b class="big" id="tnum">0:00</b><span id="tlabel">Rest</span></div></div>
-<div class="tside r"><button id="tskip" class="pri">Skip</button></div>
+<div class="tside r"><button id="tfloat" aria-label="Floating timer over other apps" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11" width="7" height="6" rx="1.2" class="fl"/></svg></button><button id="tskip" class="pri">Skip</button></div>
 </div>
 
 <script>
@@ -588,7 +589,23 @@ function swTimer(){try{const c=navigator.serviceWorker?.controller;if(c)c.postMe
 function nextTxt(){try{const L=exs();let i=idx;if(!(i<L.length&&doneN(L[i])<nSets(L[i])))i=nextOpen(L,idx);const x=L[i];if(!x)return 'Last set done. Finish up!';return 'Next: '+x.n+' · set '+(doneN(x)+1)+' of '+nSets(x)}catch(e){return tLab||'Rest'}}
 function askNotify(){try{if(window.Notification&&Notification.permission==='default'&&navigator.serviceWorker?.controller)Notification.requestPermission().catch(()=>{})}catch(e){}}
 function saveHot(){try{localStorage.setItem('gym_hot',JSON.stringify({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu,at:Date.now()}))}catch(e){}}
-function startTimer(sec,lab,next=null){askNotify();tNext=next;tTot=sec;tEnd=Date.now()+sec*1000;tLab=lab||'Rest';clearInterval(tI);tI=setInterval(upd,250);upd();saveHot();try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}}
+/* floating timer over other apps (picture-in-picture) */
+let fv=null,fx=null,fI=null,fWant=false;try{fWant=localStorage.getItem('gym_float')==='1'}catch(e){}
+const canFloat=()=>!!(document.pictureInPictureEnabled&&window.HTMLCanvasElement&&HTMLCanvasElement.prototype.captureStream);
+function fInit(){if(fv)return;const cv=document.createElement('canvas');cv.width=640;cv.height=360;fx=cv.getContext('2d');fDraw();
+ fv=document.createElement('video');fv.muted=true;fv.playsInline=true;fv.setAttribute('playsinline','');fv.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(fv);
+ fv.srcObject=cv.captureStream(8);fv.play().catch(()=>{});
+ fv.addEventListener('enterpictureinpicture',()=>{fBtn()});fv.addEventListener('leavepictureinpicture',()=>{clearInterval(fI);fI=null;fBtn()})}
+function fDraw(){if(!fx)return;const c=fx,W=640,H=360,now=Date.now(),run=tEnd>now,left=run?Math.ceil((tEnd-now)/1000):0,f=run?Math.max(0,Math.min(1,(tEnd-now)/1000/(tTot||1))):0;
+ c.fillStyle='#121316';c.fillRect(0,0,W,H);
+ c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle='#ff4d2e';c.font='700 34px "Barlow Condensed",Inter,sans-serif';c.fillText(run?'RESTING':'REST OVER',44,66);
+ c.textAlign='center';c.fillStyle=run?'#f2f2ef':'#ff4d2e';c.font='700 200px "Barlow Condensed",Inter,sans-serif';c.fillText(run?mmss(left):'GO',W/2,236);
+ let t=nextTxt();c.fillStyle='#9a9da5';c.font='500 28px Inter,sans-serif';if(c.measureText(t).width>552){while(t.length>4&&c.measureText(t+'…').width>552)t=t.slice(0,-1);t+='…'}c.fillText(t,W/2,284);
+ c.fillStyle='#2b2e34';c.fillRect(44,312,552,8);c.fillStyle='#ff4d2e';c.fillRect(44,312,552*f,8)}
+function fBtn(){const b=$('tfloat');if(!b)return;b.hidden=!canFloat();b.setAttribute('aria-pressed',String(!!fv&&document.pictureInPictureElement===fv))}
+async function floatOn(){if(!canFloat())return false;fInit();try{if(document.pictureInPictureElement!==fv){fv.play().catch(()=>{});await fv.requestPictureInPicture()}fDraw();clearInterval(fI);fI=setInterval(fDraw,250);return true}catch(e){return false}finally{fBtn()}}
+function floatOff(){clearInterval(fI);fI=null;try{if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{})}catch(e){}fBtn()}
+function startTimer(sec,lab,next=null){askNotify();if(fWant&&document.visibilityState==='visible')floatOn();tNext=next;tTot=sec;tEnd=Date.now()+sec*1000;tLab=lab||'Rest';clearInterval(tI);tI=setInterval(upd,250);upd();saveHot();try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}}
 function stopTimer(){tNext=null;tEnd=0;clearInterval(tI);tI=null;$('timer').className='';upd();saveHot();swTimer()}
 function upd(){upd0();const bc=document.getElementById('bigclock');if(bc&&(tEnd||$('timer').className==='go')){bc.textContent=$('tnum').textContent;$('biglab').textContent=$('tlabel').textContent}if(bc){bc.parentElement.classList.toggle('on',!!tEnd);const gb=bc.parentElement.querySelector('.go.big');if(gb)gb.hidden=!!tEnd;if(tEnd||$('timer').className==='go')$('timer').hidden=true}}
 function upd0(){
@@ -1075,6 +1092,7 @@ $('hist').addEventListener('click',ev=>{const b=ev.target.closest('.del');if(!b)
  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Delete'}},3000);return}
  const k=b.dataset.k;delete logs[k];lsSave();push(k);render()});
 $('tminus').addEventListener('click',()=>{if(!tEnd)return;tEnd-=15000;upd()});
+$('tfloat').addEventListener('click',async()=>{if(fv&&document.pictureInPictureElement===fv){fWant=false;floatOff()}else{fWant=await floatOn()}try{localStorage.setItem('gym_float',fWant?'1':'0')}catch(e){}});fBtn();
 $('tplus').addEventListener('click',()=>{ensureAudio();if(!tEnd)return startTimer(15,'Rest');tEnd+=15000;tTot+=15;upd()});
 $('tskip').addEventListener('click',stopTimer);
 addEventListener('claude:export',e=>{const rows=[];for(const k in logs){const x=logs[k];if(x?.sets?.some(Boolean))rows.push({Date:x.date,Exercise:x.n,Sets:x.sets.filter(Boolean).map(setTxt).join(', ')})}rows.sort((a,b)=>b.Date.localeCompare(a.Date));e.detail?.setRows?.('#hist',rows)});
@@ -1087,7 +1105,7 @@ function start(d){
  initAcct();initInst();render();safe(upd);if(isRestDay())restPick(true);safe(renderSplash);{let st=0;try{st=+localStorage.getItem('gym_splash_t')||0}catch(e){}if(!isRestDay()&&Date.now()-st<2*3600e3)$('splash').hidden=true}if(!$('splash').hidden)document.documentElement.style.overflow='hidden';connect();
 }
 addEventListener('pagehide',()=>{saveHot();swTimer()});setInterval(saveHot,2000);
-let hidAt=0;document.addEventListener('visibilitychange',()=>{swTimer();if(document.visibilityState!=='visible'){hidAt=Date.now();saveHot();return}if(isRestDay()&&hidAt&&Date.now()-hidAt>20e3){restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden'}const t=iso(new Date());if(t!==TODAY){TODAY=t;DAY=t;draft={};loadState();render()}});
+let hidAt=0;document.addEventListener('visibilitychange',()=>{swTimer();if(document.visibilityState==='visible'&&fv&&document.pictureInPictureElement===fv&&!(tEnd>Date.now()))floatOff();if(document.visibilityState!=='visible'){hidAt=Date.now();saveHot();return}if(isRestDay()&&hidAt&&Date.now()-hidAt>20e3){restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden'}const t=iso(new Date());if(t!==TODAY){TODAY=t;DAY=t;draft={};loadState();render()}});
 const h=self.claude?.hot;
 h?.snapshot?.(()=>({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu}));
 h?.ready?h.ready(start):start(h?.data??{});
