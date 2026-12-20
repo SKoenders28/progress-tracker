@@ -573,7 +573,7 @@ function initInst(){if(isStandalone()){try{localStorage.setItem('gym_installed',
  document.querySelector('nav').addEventListener('click',ev=>{if(ev.target.closest('#tabinst')){ev.stopImmediatePropagation();instGo()}},true);
  $('sinst').onclick=instGo;$('acinst').onclick=()=>{$('acct').hidden=true;instGo()};
  instSync()}
-if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{const tm=document.getElementById('timer');if(!window.__ptReloaded&&!(tm&&!tm.hidden)){window.__ptReloaded=1;location.reload()}})});
 
 /* timer */
 let tEnd=0,tTot=0,tLab='',tI=null,ac=null,tFor='',tNext=null;

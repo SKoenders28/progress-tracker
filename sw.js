@@ -1,5 +1,5 @@
 // Keeps the app working in the gym without signal.
-const C = 'pt-v30';
+const C = 'pt-v31';
 const SHELL = ['./', './index.html', './manifest.json', './icon3-192.png', './icon3-512.png', './apple-touch-icon3.png', './launch3-192.png', './launch3-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
   if (u.hostname.endsWith('supabase.co')) return; // data always goes live
   if (u.origin === location.origin) {
     // newest version when online, saved copy when offline or slow
-    e.respondWith(timeout(fetch(r), 4000).then(res => { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); return res; })
+    e.respondWith(timeout(fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }), 4000).then(res => { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); return res; })
       .catch(() => caches.match(r).then(m => m || caches.match('./index.html'))));
     return;
   }
