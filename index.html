@@ -192,7 +192,22 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .last{font-size:14px;color:var(--mute)}
 .hint{font-weight:600;color:var(--acc);font-size:15px;margin-top:4px}
 .swap{margin-top:10px}
-.swap select{width:100%;min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.swb{width:100%;min-height:48px;font-size:16px;font-weight:500;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px 0 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;color:var(--ink)}
+.swb svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#swsheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(18,19,22,0);transition:background .2s}
+#swsheet[hidden]{display:none}
+#swsheet.on{background:rgba(18,19,22,.45)}
+#swsheet .sh{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#swsheet.on .sh{transform:none}
+#swsheet .grab{width:40px;height:5px;border-radius:5px;background:#d6d6d1;margin:0 auto 14px}
+#swsheet h3{font:700 24px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:0 0 6px;letter-spacing:.01em}
+#swsheet .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;background:none;border:0;border-top:1px solid #ecece8;padding:0 2px;font-size:17px;text-align:left;color:var(--ink)}
+#swsheet .opt:first-of-type{border-top:0}
+#swsheet .rd{width:22px;height:22px;border-radius:50%;border:1.5px solid #c8c8c2;box-sizing:border-box;flex:none}
+#swsheet .opt[aria-checked=true]{font-weight:600}
+#swsheet .opt[aria-checked=true] .rd{border:6px solid var(--acc)}
+#swsheet .tag{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--mute);text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){#swsheet,#swsheet .sh{transition:none}}
 .sets{display:grid;gap:8px;margin-top:16px}
 .set{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 56px;gap:8px;align-items:end;padding:6px;border-radius:12px}
 .set.t2{grid-template-columns:28px minmax(0,1fr) 56px}
@@ -715,7 +730,7 @@ function renderStage(){
   else rows+=`<div class="${cls}"><span class="sn">${i+1}</span><label>${unit}<input id="w${i}" data-i="${i}" data-f="w" inputmode="decimal" value="${esc(w)}"></label><label>reps<input id="r${i}" data-i="${i}" data-f="r" inputmode="numeric" value="${esc(r)}"></label>${tk}</div>`;
  }
  const base=sess().x[idx];
- const sw=base.alt?`<div class="swap"><select id="swap" aria-label="Swap exercise"><option value="-1">${esc(base.n)}</option>${base.alt.map((a,j)=>`<option value="${j}"${swaps[base.id]===j?' selected':''}>${esc(a.n||a)}</option>`).join('')}</select></div>`:'';
+ const sw=base.alt?`<div class="swap"><button type="button" class="swb" data-swb="${esc(base.id)}" aria-haspopup="dialog" aria-label="Swap exercise"><span>${esc(swaps[base.id]>=0&&base.alt[swaps[base.id]]?(base.alt[swaps[base.id]].n||base.alt[swaps[base.id]]):base.n)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`:'';
  const lastTxt=last?`Last time · ${nice(last.date)} · ${ls.map(setTxt).join('  ')}`:'';
  const goal=pg?`${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`:'';
  const nxt=pg?(x.add?'+':'')+kg(pg.w+(x.step||2.5))+' kg':'',stretch=pg&&pg.min!=null?`Hit it on every set → ${nxt} next time`+(pg.min<pg.r?` · minimum ${pg.min}`:''):'';
@@ -1033,7 +1048,17 @@ $('stage').addEventListener('click',ev=>{
 });
 $('stage').addEventListener('input',ev=>{const f=ev.target.dataset.f;if(!f)return;const x=exs()[idx];const i=+ev.target.dataset.i;
  const d=draft[x.id]=draft[x.id]||[];d[i]={...(d[i]||{}),[f]:ev.target.value}});
-$('stage').addEventListener('change',ev=>{if(ev.target.id!=='swap')return;const base=sess().x[idx];swaps[base.id]=+ev.target.value;saveState();render()});
+function swOpen(bid){const base=P.flatMap(q=>q.x).find(x=>x.id===bid);if(!base?.alt)return;let sh=$('swsheet');
+ if(!sh){sh=document.createElement('div');sh.id='swsheet';sh.hidden=true;sh.innerHTML='<div class="sh" role="dialog" aria-modal="true" aria-labelledby="swh"><div class="grab"></div><h3 id="swh">Swap exercise</h3><div role="radiogroup" id="swl"></div></div>';document.body.appendChild(sh);
+  sh.addEventListener('click',e=>{const o=e.target.closest('.opt');if(o){swaps[sh.dataset.b]=+o.dataset.j;saveState();swClose();render();return}if(e.target===sh)swClose()});
+  let y0=null;sh.addEventListener('touchstart',e=>{if(e.target.closest('.grab,h3'))y0=e.touches[0].clientY},{passive:true});sh.addEventListener('touchend',e=>{if(y0!=null&&e.changedTouches[0].clientY-y0>60)swClose();y0=null});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sh.hidden)swClose()})}
+ sh.dataset.b=bid;const cur=swaps[bid]>=0&&base.alt[swaps[bid]]?swaps[bid]:-1;
+ const opts=[{j:-1,n:base.n,tag:'In your plan'},...base.alt.map((a,j)=>({j,n:a.n||a}))];
+ $('swl').innerHTML=opts.map(o=>`<button type="button" class="opt" role="radio" data-j="${o.j}" aria-checked="${o.j===cur}"><span class="rd"></span><span>${esc(o.n)}</span>${o.tag?`<span class="tag">${o.tag}</span>`:''}</button>`).join('');
+ sh.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add('on')));setTimeout(()=>sh.querySelector('[aria-checked=true]')?.focus(),60)}
+function swClose(){const sh=$('swsheet');if(!sh||sh.hidden)return;sh.classList.remove('on');setTimeout(()=>{sh.hidden=true;document.querySelector('.swb')?.focus()},220)}
+$('stage').addEventListener('click',ev=>{const b=ev.target.closest('[data-swb]');if(b)swOpen(b.dataset.swb)});
 $('cal').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;const el=$('day-'+b.dataset.d);if(!el)return;const dt=el.closest('details');if(dt&&!dt.open){dt.open=true;histOpen.add(dt.dataset.m)}el.scrollIntoView({block:'start',behavior:'smooth'})});
 $('hist').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset?.m){d.open?histOpen.add(d.dataset.m):histOpen.delete(d.dataset.m)}},true);
 $('hist').addEventListener('click',ev=>{const b=ev.target.closest('.del');if(!b)return;
