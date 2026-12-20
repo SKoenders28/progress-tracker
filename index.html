@@ -542,10 +542,13 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;instShow
 addEventListener('appinstalled',()=>{instEvt=null;$('instbar').hidden=true;$('acinst').hidden=true});
 async function instGo(){if(instEvt){instEvt.prompt();try{const r=await instEvt.userChoice;if(r.outcome==='accepted'){$('instbar').hidden=true;$('acinst').hidden=true}}catch(e){}instEvt=null;return}
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
- alertInst(ios?'In Safari: tap Share, then "Add to Home Screen".':'In Chrome: tap the ⋮ menu (top right), then "Install app" or "Add to Home screen".')}
+ const sam=/samsungbrowser/i.test(navigator.userAgent);
+ alertInst(ios?'Tap Share at the bottom, then "Add to Home Screen".':sam?'Tap the ≡ menu at the bottom, then "Add page to" → "Home screen".':'Tap ⋮ at the top right of Chrome, then "Install app" or "Add to Home screen".')}
 function alertInst(t){$('insttxt').textContent=t;$('instgo').hidden=true;$('instbar').hidden=false}
-function initInst(){$('instgo').onclick=instGo;$('acinst').onclick=()=>{$('acct').hidden=true;instGo()};$('instx').onclick=()=>{$('instbar').hidden=true;try{localStorage.setItem('gym_inst_x',String(Date.now()))}catch(e){}};
- if(!isStandalone()&&/android|iphone|ipad/i.test(navigator.userAgent)){$('acinst').hidden=false;setTimeout(()=>{if(!instEvt&&!isStandalone()&&/iphone|ipad/i.test(navigator.userAgent))instShow()},1500)}}
+const isMobile=()=>/android|iphone|ipad|ipod|mobi/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+function initInst(){$('instgo').onclick=instGo;$('acinst').onclick=()=>{$('acct').hidden=true;$('instbar').hidden=false;instGo()};$('instx').onclick=()=>{$('instbar').hidden=true;try{localStorage.setItem('gym_inst_x',String(Date.now()))}catch(e){}};
+ if(isStandalone())return;
+ if(isMobile()){$('acinst').hidden=false;setTimeout(()=>{if(!isStandalone())instShow()},800)}}
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* timer */
