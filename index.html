@@ -592,7 +592,7 @@ let lastRestEnd=0;try{lastRestEnd=+(JSON.parse(localStorage.getItem('gym_hot')||
 const midWorkout=()=>tEnd>Date.now()||(lastRestEnd&&Date.now()-lastRestEnd<10*60e3)||(!!fv&&document.pictureInPictureElement===fv);
 function saveHot(){if(tEnd)lastRestEnd=tEnd;try{localStorage.setItem('gym_hot',JSON.stringify({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu,at:Date.now()}))}catch(e){}}
 /* floating timer over other apps (picture-in-picture) */
-let fv=null,fx=null,fI=null,fWant=false;try{fWant=localStorage.getItem('gym_float')==='1'}catch(e){}
+let fv=null,fx=null,fI=null,fWant=true;try{fWant=localStorage.getItem('gym_float')!=='0'}catch(e){}
 const canFloat=()=>!!(document.pictureInPictureEnabled&&window.HTMLCanvasElement&&HTMLCanvasElement.prototype.captureStream);
 function fInit(){if(fv)return;const cv=document.createElement('canvas');cv.width=640;cv.height=360;fx=cv.getContext('2d');fDraw();
  fv=document.createElement('video');fv.muted=true;fv.playsInline=true;fv.setAttribute('playsinline','');fv.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(fv);
@@ -606,6 +606,7 @@ function fDraw(){if(!fx)return;const c=fx,W=640,H=360,now=Date.now(),run=tEnd>no
  c.fillStyle='#2b2e34';c.fillRect(44,312,552,8);c.fillStyle='#ff4d2e';c.fillRect(44,312,552*f,8)}
 function fBtn(){const b=$('tfloat');if(!b)return;b.hidden=!canFloat();b.setAttribute('aria-pressed',String(!!fv&&document.pictureInPictureElement===fv))}
 async function floatOn(){if(!canFloat())return false;fInit();try{if(document.pictureInPictureElement!==fv){fv.play().catch(()=>{});await fv.requestPictureInPicture()}fDraw();clearInterval(fI);fI=setInterval(fDraw,250);return true}catch(e){return false}finally{fBtn()}}
+try{navigator.mediaSession?.setActionHandler?.('enterpictureinpicture',()=>{if(tEnd>Date.now())floatOn()})}catch(e){}
 function floatOff(){clearInterval(fI);fI=null;try{if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{})}catch(e){}fBtn()}
 function startTimer(sec,lab,next=null){askNotify();if(fWant&&document.visibilityState==='visible')floatOn();tNext=next;tTot=sec;tEnd=Date.now()+sec*1000;tLab=lab||'Rest';clearInterval(tI);tI=setInterval(upd,250);upd();saveHot();try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}}
 function stopTimer(){tNext=null;tEnd=0;clearInterval(tI);tI=null;$('timer').className='';upd();saveHot();swTimer()}
@@ -1107,7 +1108,7 @@ function start(d){
  initAcct();initInst();render();safe(upd);if(isRestDay())restPick(true);safe(renderSplash);{let st=0;try{st=+localStorage.getItem('gym_splash_t')||0}catch(e){}if((!isRestDay()&&Date.now()-st<2*3600e3)||midWorkout())$('splash').hidden=true}if(!$('splash').hidden)document.documentElement.style.overflow='hidden';connect();
 }
 addEventListener('pagehide',()=>{saveHot();swTimer()});setInterval(saveHot,2000);
-let hidAt=0;document.addEventListener('visibilitychange',()=>{swTimer();if(document.visibilityState==='visible'&&fv&&document.pictureInPictureElement===fv&&!(tEnd>Date.now()))floatOff();if(document.visibilityState!=='visible'){hidAt=Date.now();saveHot();return}if(isRestDay()&&hidAt&&Date.now()-hidAt>20e3&&!midWorkout()){restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden'}const t=iso(new Date());if(t!==TODAY){TODAY=t;DAY=t;draft={};loadState();render()}});
+let hidAt=0;document.addEventListener('visibilitychange',()=>{swTimer();if(document.visibilityState==='visible'&&fv&&document.pictureInPictureElement===fv)floatOff();if(document.visibilityState!=='visible'){hidAt=Date.now();saveHot();return}if(isRestDay()&&hidAt&&Date.now()-hidAt>20e3&&!midWorkout()){restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden'}const t=iso(new Date());if(t!==TODAY){TODAY=t;DAY=t;draft={};loadState();render()}});
 const h=self.claude?.hot;
 h?.snapshot?.(()=>({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu}));
 h?.ready?h.ready(start):start(h?.data??{});
