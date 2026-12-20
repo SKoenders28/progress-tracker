@@ -196,17 +196,17 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .swb svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #swsheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(18,19,22,0);transition:background .2s}
 #swsheet[hidden]{display:none}
-#swsheet.on{background:rgba(18,19,22,.45)}
-#swsheet .sh{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#swsheet.on{background:rgba(18,19,22,.55)}
+#swsheet .sh{background:#121316;color:#f2f2ef;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 #swsheet.on .sh{transform:none}
-#swsheet .grab{width:40px;height:5px;border-radius:5px;background:#d6d6d1;margin:0 auto 14px}
-#swsheet h3{font:700 24px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:0 0 6px;letter-spacing:.01em}
-#swsheet .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;background:none;border:0;border-top:1px solid #ecece8;padding:0 2px;font-size:17px;text-align:left;color:var(--ink)}
+#swsheet .grab{width:40px;height:5px;border-radius:5px;background:#3a3d44;margin:0 auto 14px}
+#swsheet h3{color:#f2f2ef;font:700 24px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:0 0 6px;letter-spacing:.01em}
+#swsheet .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;background:none;border:0;border-top:1px solid #2b2e34;padding:0 2px;font-size:17px;text-align:left;color:#c9cbd0}
 #swsheet .opt:first-of-type{border-top:0}
-#swsheet .rd{width:22px;height:22px;border-radius:50%;border:1.5px solid #c8c8c2;box-sizing:border-box;flex:none}
-#swsheet .opt[aria-checked=true]{font-weight:600}
+#swsheet .rd{width:22px;height:22px;border-radius:50%;border:1.5px solid #4a4d55;box-sizing:border-box;flex:none}
+#swsheet .opt[aria-checked=true]{font-weight:600;color:#fff}
 #swsheet .opt[aria-checked=true] .rd{border:6px solid var(--acc)}
-#swsheet .tag{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--mute);text-transform:uppercase}
+#swsheet .tag{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.05em;color:#9a9da5;text-transform:uppercase}
 @media (prefers-reduced-motion:reduce){#swsheet,#swsheet .sh{transition:none}}
 .sets{display:grid;gap:8px;margin-top:16px}
 .set{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 56px;gap:8px;align-items:end;padding:6px;border-radius:12px}
