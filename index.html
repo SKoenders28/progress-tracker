@@ -588,7 +588,9 @@ function beep(){if(!ac)return;try{const t=ac.currentTime+0.02,out=ac.createGain(
 function swTimer(){try{const c=navigator.serviceWorker?.controller;if(c)c.postMessage(tEnd>Date.now()&&document.visibilityState!=='visible'?{t:'timer',end:tEnd,lab:tLab,next:nextTxt()}:{t:'timer',end:0})}catch(e){}}
 function nextTxt(){try{const L=exs();let i=idx;if(!(i<L.length&&doneN(L[i])<nSets(L[i])))i=nextOpen(L,idx);const x=L[i];if(!x)return 'Last set done. Finish up!';return 'Next: '+x.n+' · set '+(doneN(x)+1)+' of '+nSets(x)}catch(e){return tLab||'Rest'}}
 function askNotify(){try{if(window.Notification&&Notification.permission==='default'&&navigator.serviceWorker?.controller)Notification.requestPermission().catch(()=>{})}catch(e){}}
-function saveHot(){try{localStorage.setItem('gym_hot',JSON.stringify({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu,at:Date.now()}))}catch(e){}}
+let lastRestEnd=0;try{lastRestEnd=+(JSON.parse(localStorage.getItem('gym_hot')||'{}').tEnd)||0}catch(e){}
+const midWorkout=()=>tEnd>Date.now()||(lastRestEnd&&Date.now()-lastRestEnd<10*60e3)||(!!fv&&document.pictureInPictureElement===fv);
+function saveHot(){if(tEnd)lastRestEnd=tEnd;try{localStorage.setItem('gym_hot',JSON.stringify({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu,at:Date.now()}))}catch(e){}}
 /* floating timer over other apps (picture-in-picture) */
 let fv=null,fx=null,fI=null,fWant=false;try{fWant=localStorage.getItem('gym_float')==='1'}catch(e){}
 const canFloat=()=>!!(document.pictureInPictureEnabled&&window.HTMLCanvasElement&&HTMLCanvasElement.prototype.captureStream);
@@ -1102,10 +1104,10 @@ function start(d){
  lsLoad();loadState();
  if(d.date===TODAY&&d.sid!==undefined){sid=d.sid;idx=d.idx|0;draft=d.draft||{};wu=d.wu||{}}
  if(d.tEnd>Date.now()){tEnd=d.tEnd;tTot=d.tTot||60;tLab=d.tLab||'Rest';tI=setInterval(upd,250)}
- initAcct();initInst();render();safe(upd);if(isRestDay())restPick(true);safe(renderSplash);{let st=0;try{st=+localStorage.getItem('gym_splash_t')||0}catch(e){}if(!isRestDay()&&Date.now()-st<2*3600e3)$('splash').hidden=true}if(!$('splash').hidden)document.documentElement.style.overflow='hidden';connect();
+ initAcct();initInst();render();safe(upd);if(isRestDay())restPick(true);safe(renderSplash);{let st=0;try{st=+localStorage.getItem('gym_splash_t')||0}catch(e){}if((!isRestDay()&&Date.now()-st<2*3600e3)||midWorkout())$('splash').hidden=true}if(!$('splash').hidden)document.documentElement.style.overflow='hidden';connect();
 }
 addEventListener('pagehide',()=>{saveHot();swTimer()});setInterval(saveHot,2000);
-let hidAt=0;document.addEventListener('visibilitychange',()=>{swTimer();if(document.visibilityState==='visible'&&fv&&document.pictureInPictureElement===fv&&!(tEnd>Date.now()))floatOff();if(document.visibilityState!=='visible'){hidAt=Date.now();saveHot();return}if(isRestDay()&&hidAt&&Date.now()-hidAt>20e3){restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden'}const t=iso(new Date());if(t!==TODAY){TODAY=t;DAY=t;draft={};loadState();render()}});
+let hidAt=0;document.addEventListener('visibilitychange',()=>{swTimer();if(document.visibilityState==='visible'&&fv&&document.pictureInPictureElement===fv&&!(tEnd>Date.now()))floatOff();if(document.visibilityState!=='visible'){hidAt=Date.now();saveHot();return}if(isRestDay()&&hidAt&&Date.now()-hidAt>20e3&&!midWorkout()){restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden'}const t=iso(new Date());if(t!==TODAY){TODAY=t;DAY=t;draft={};loadState();render()}});
 const h=self.claude?.hot;
 h?.snapshot?.(()=>({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu}));
 h?.ready?h.ready(start):start(h?.data??{});
