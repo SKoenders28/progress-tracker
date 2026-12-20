@@ -582,7 +582,8 @@ function beep(){if(!ac)return;try{const t=ac.currentTime+0.02,out=ac.createGain(
  g.gain.setValueAtTime(0.0001,s0);g.gain.exponentialRampToValueAtTime(0.95,s0+0.004);g.gain.exponentialRampToValueAtTime(0.0001,s0+1.4);os.start(s0);os.stop(s0+1.45);
  const nb=ac.createBuffer(1,Math.floor(ac.sampleRate*0.03),ac.sampleRate),d=nb.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.exp(-k/(ac.sampleRate*0.004));
  const ns=ac.createBufferSource(),ng=ac.createGain();ng.gain.value=0.6;ns.buffer=nb;ns.connect(ng);ng.connect(out);ns.start(s0)}catch(e){}}
-function swTimer(){try{const c=navigator.serviceWorker?.controller;if(c)c.postMessage(tEnd>Date.now()&&document.visibilityState!=='visible'?{t:'timer',end:tEnd,lab:tLab}:{t:'timer',end:0})}catch(e){}}
+function swTimer(){try{const c=navigator.serviceWorker?.controller;if(c)c.postMessage(tEnd>Date.now()&&document.visibilityState!=='visible'?{t:'timer',end:tEnd,lab:tLab,next:nextTxt()}:{t:'timer',end:0})}catch(e){}}
+function nextTxt(){try{const L=exs();let i=idx;if(!(i<L.length&&doneN(L[i])<nSets(L[i])))i=nextOpen(L,idx);const x=L[i];if(!x)return 'Last set done. Finish up!';return 'Next: '+x.n+' · set '+(doneN(x)+1)+' of '+nSets(x)}catch(e){return tLab||'Rest'}}
 function askNotify(){try{if(window.Notification&&Notification.permission==='default'&&navigator.serviceWorker?.controller)Notification.requestPermission().catch(()=>{})}catch(e){}}
 function saveHot(){try{localStorage.setItem('gym_hot',JSON.stringify({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu,at:Date.now()}))}catch(e){}}
 function startTimer(sec,lab,next=null){askNotify();tNext=next;tTot=sec;tEnd=Date.now()+sec*1000;tLab=lab||'Rest';clearInterval(tI);tI=setInterval(upd,250);upd();saveHot();try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}}
