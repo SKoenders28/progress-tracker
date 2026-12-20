@@ -11,25 +11,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f2f2ef">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-
-<meta name="claude:search" content="Progress Tracker, a personal gym coach app that puts the weekly workout plan, a goal for every exercise, a rest timer and a weight log on one screen. Pick the day's session, log weight and reps for each set, and the rest timer starts by itself while the next exercise shows. A progress view charts overall strength and top sets over time, and the history view has a calendar marking training days in green. Similar to a workout tracker or lifting log app.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--bg:light-dark(#f2f2ef,#0e0f11);--card:light-dark(#fff,#1a1c20);--ink:light-dark(#121316,#f2f2ef);--mute:light-dark(#5f626a,#9a9da5);--line:light-dark(#e0e0db,#2b2e34);--soft:light-dark(#fff1ed,#2a1a16);--acc:#ff4d2e;--ok:light-dark(#0d7a48,#46d38b)}
-html,html:root,:root[data-theme],:root[data-theme=dark],:root[class]{color-scheme:light!important}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:210px}
-h1,h2,h3,.big{font-family:"Barlow Condensed",Inter,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
-.scroll{overflow-x:auto}[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
+<meta name="theme-color" content="#121316">
+<style>html{background:#121316}html.ready{background:var(--bg)}body{animation:ptin .5s ease-out both}@keyframes ptin{from{opacity:0}}@media (prefers-reduced-motion:reduce){body{animation:none}}
 #sync{cursor:pointer}
 .acct{position:fixed;inset:0;z-index:9999;background:rgba(18,19,22,.45);display:flex;align-items:flex-end;justify-content:center}
 .acct[hidden]{display:none}
@@ -58,6 +41,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #sinst[hidden],#tabinst[hidden]{display:none}
 #tabinst{color:var(--acc)!important}
 #instx{background:none;border:0;color:#9a9da5;font-size:22px;padding:4px 6px}
+</style>
+<script>addEventListener("load",function(){setTimeout(function(){document.documentElement.classList.add("ready")},900)})</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<meta name="claude:search" content="Progress Tracker, a personal gym coach app that puts the weekly workout plan, a goal for every exercise, a rest timer and a weight log on one screen. Pick the day's session, log weight and reps for each set, and the rest timer starts by itself while the next exercise shows. A progress view charts overall strength and top sets over time, and the history view has a calendar marking training days in green. Similar to a workout tracker or lifting log app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:light-dark(#f2f2ef,#0e0f11);--card:light-dark(#fff,#1a1c20);--ink:light-dark(#121316,#f2f2ef);--mute:light-dark(#5f626a,#9a9da5);--line:light-dark(#e0e0db,#2b2e34);--soft:light-dark(#fff1ed,#2a1a16);--acc:#ff4d2e;--ok:light-dark(#0d7a48,#46d38b)}
+html,html:root,:root[data-theme],:root[data-theme=dark],:root[class]{color-scheme:light!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:210px}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Inter,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="auth" class="acct" hidden><div class="box">
 <h3><svg class="hlogo" aria-hidden="true"><use href="#tpl"/></svg>Progress Tracker<span style="color:var(--acc)">.</span></h3>
