@@ -1,6 +1,6 @@
 {
   "name": "Progress Tracker",
-  "short_name": "PT Tracker",
+  "short_name": "PTracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
