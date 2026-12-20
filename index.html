@@ -579,12 +579,17 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 let tEnd=0,tTot=0,tLab='',tI=null,ac=null,tFor='',tNext=null;
 addEventListener('pointerdown',()=>ensureAudio(),{capture:true,passive:true});
 function ensureAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
-function beep(){if(!ac)return;try{if(ac.state==='suspended')ac.resume();const t0=ac.currentTime+0.03;
- const comp=ac.createDynamicsCompressor();comp.threshold.value=-6;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=0.002;comp.release.value=0.1;
- const out=ac.createGain();out.gain.value=1.6;out.connect(comp);comp.connect(ac.destination);
- const tone=(st,f,d)=>{[f,f*2.01].forEach((fq,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=k?'triangle':'square';o.frequency.value=fq;o.connect(g);g.connect(out);
-  g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(k?0.35:0.9,st+0.008);g.gain.setValueAtTime(k?0.35:0.9,st+d-0.03);g.gain.exponentialRampToValueAtTime(0.0001,st+d);o.start(st);o.stop(st+d+0.02)})};
- for(let r=0;r<2;r++){const b=t0+r*0.75;tone(b,1046,0.12);tone(b+0.17,1046,0.12);tone(b+0.34,1568,0.3)}
+function beep(){if(!ac)return;try{if(ac.state==='suspended')ac.resume();
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-8;comp.knee.value=0;comp.ratio.value=12;comp.attack.value=0.002;comp.release.value=0.15;
+ const out=ac.createGain();out.gain.value=1.5;out.connect(comp);comp.connect(ac.destination);
+ const once=t=>{
+  [0,0.18].forEach(o=>{const os=ac.createOscillator(),g=ac.createGain();os.type='square';os.frequency.value=988;os.connect(g);g.connect(out);g.gain.setValueAtTime(0.0001,t+o);g.gain.exponentialRampToValueAtTime(0.45,t+o+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+o+0.12);os.start(t+o);os.stop(t+o+0.13)});
+  const s0=t+0.38,os=ac.createOscillator(),ws=ac.createWaveShaper(),g=ac.createGain(),cv=new Float32Array(1024);for(let k=0;k<1024;k++){const x=k/512-1;cv[k]=Math.tanh(3*x)}ws.curve=cv;
+  os.type='sine';os.frequency.setValueAtTime(160,s0);os.frequency.exponentialRampToValueAtTime(44,s0+0.15);os.connect(ws);ws.connect(g);g.connect(out);
+  g.gain.setValueAtTime(0.0001,s0);g.gain.exponentialRampToValueAtTime(1,s0+0.004);g.gain.exponentialRampToValueAtTime(0.0001,s0+0.9);os.start(s0);os.stop(s0+0.95);
+  const nb=ac.createBuffer(1,Math.floor(ac.sampleRate*0.03),ac.sampleRate),d=nb.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.exp(-k/(ac.sampleRate*0.004));
+  const ns=ac.createBufferSource(),ng=ac.createGain();ng.gain.value=0.8;ns.buffer=nb;ns.connect(ng);ng.connect(out);ns.start(s0)};
+ const t0=ac.currentTime+0.02;once(t0);once(t0+1.0)
 }catch(e){}}
 function swTimer(){try{const c=navigator.serviceWorker?.controller;if(c)c.postMessage(tEnd>Date.now()&&document.visibilityState!=='visible'?{t:'timer',end:tEnd,lab:tLab,next:nextTxt()}:{t:'timer',end:0})}catch(e){}}
 function nextTxt(){try{const L=exs();let i=idx;if(!(i<L.length&&doneN(L[i])<nSets(L[i])))i=nextOpen(L,idx);const x=L[i];if(!x)return 'Last set done. Finish up!';return 'Next: '+x.n+' · set '+(doneN(x)+1)+' of '+nSets(x)}catch(e){return tLab||'Rest'}}
