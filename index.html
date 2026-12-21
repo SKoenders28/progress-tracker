@@ -641,7 +641,7 @@ function upd0(){
  if(!tEnd){if(T.className!=='go'){T.hidden=true;$('tnum').textContent='0:00'}return}
  T.hidden=view!=='train';
  const left=(tEnd-Date.now())/1000;
- if(left<=0){beep(2);try{navigator.vibrate?.([200,100,200,100,300])}catch(e){}
+ if(left<=0){beep(tNext?1:2);try{navigator.vibrate?.([200,100,200,100,300])}catch(e){}
   if(tNext){const f=tNext;tNext=null;f();return}
   tEnd=0;clearInterval(tI);tI=null;T.className='go';$('tlabel').textContent=/· go!$/.test(tLab)?'Time! Tick it ✓':'Go: next set';$('tnum').textContent='GO';ring(1);goFlash();
   setTimeout(()=>{if(!tEnd){T.className='';T.hidden=true;upd()}},5000);return}
