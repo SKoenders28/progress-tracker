@@ -374,6 +374,12 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 </main>
 
 <style>
+#goflash{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;pointer-events:none}
+#goflash.on{display:flex;pointer-events:auto;animation:goflash .7s steps(1,end) infinite}
+#goflash b{font:700 min(46vw,260px)/1 'Barlow Condensed',sans-serif;letter-spacing:.01em;animation:gotext .7s steps(1,end) infinite}
+@keyframes goflash{0%{background:#ff5500}50%{background:#fff}}
+@keyframes gotext{0%{color:#fff}50%{color:#ff5500}}
+@media (prefers-reduced-motion:reduce){#goflash.on,#goflash b{animation:none}#goflash.on{background:#ff5500}#goflash b{color:#fff}}
 #timer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),460px);background:#121316;color:#f2f2ef;border-radius:32px;padding:12px 14px;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.28);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;animation:up .2s ease-out}
 @keyframes up{from{transform:translate(-50%,120%)}to{transform:translateX(-50%)}}
 .ring{position:relative;width:148px;height:148px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:8}.ring .trk{stroke:#2c2f35}#tarc{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
@@ -585,6 +591,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 let tEnd=0,tTot=0,tLab='',tI=null,ac=null,tFor='',tNext=null;
 addEventListener('pointerdown',()=>ensureAudio(),{capture:true,passive:true});
 function ensureAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function goFlash(){if(document.visibilityState!=='visible')return;let o=$('goflash');if(!o){o=document.createElement('div');o.id='goflash';o.setAttribute('aria-hidden','true');o.innerHTML='<b>GO</b>';document.body.appendChild(o);o.addEventListener('pointerdown',()=>{o.classList.remove('on')})}
+ o.classList.remove('on');void o.offsetWidth;o.classList.add('on');clearTimeout(o._t);o._t=setTimeout(()=>o.classList.remove('on'),5000)}
 function beep(times=1){if(!ac)return;try{if(ac.state==='suspended')ac.resume();
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-8;comp.knee.value=0;comp.ratio.value=12;comp.attack.value=0.002;comp.release.value=0.15;
  const out=ac.createGain();out.gain.value=1.5;out.connect(comp);comp.connect(ac.destination);
@@ -612,7 +620,7 @@ function fInit(){if(fv)return;const cv=document.createElement('canvas');cv.width
  fv.addEventListener('enterpictureinpicture',()=>{fBtn()});fv.addEventListener('leavepictureinpicture',()=>{clearInterval(fI);fI=null;fBtn()})}
 let fFlip=false;
 function fDraw(){if(!fx)return;const c=fx,S=400,now=Date.now(),run=tEnd>now,left=run?Math.ceil((tEnd-now)/1000):0,f=run?Math.max(0,Math.min(1,(tEnd-now)/1000/(tTot||1))):1,cx=S/2,cy=S/2,r=166;
- const flash=!run&&lastRestEnd&&now-lastRestEnd<8e3;fFlip=!fFlip;const hot=flash&&fFlip;
+ const flash=!run&&lastRestEnd&&now-lastRestEnd<5e3;fFlip=!fFlip;const hot=flash&&fFlip;
  c.fillStyle=hot?'#ff5500':'#121316';c.fillRect(0,0,S,S);
  c.lineWidth=18;c.lineCap='round';c.strokeStyle='#2b2e34';c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();
  if(f>0){c.strokeStyle=hot?'#121316':'#ff5500';c.beginPath();c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke()}
@@ -632,7 +640,7 @@ function upd0(){
  if(!tEnd){if(T.className!=='go'){T.hidden=true;$('tnum').textContent='0:00'}return}
  T.hidden=view!=='train';
  const left=(tEnd-Date.now())/1000;
- if(left<=0){beep(2);try{navigator.vibrate?.([200,100,200,100,300])}catch(e){}
+ if(left<=0){beep(2);if(!tNext)goFlash();try{navigator.vibrate?.([200,100,200,100,300])}catch(e){}
   if(tNext){const f=tNext;tNext=null;f();return}
   tEnd=0;clearInterval(tI);tI=null;T.className='go';$('tlabel').textContent=/· go!$/.test(tLab)?'Time! Tick it ✓':'Go: next set';$('tnum').textContent='0:00';ring(0);
   setTimeout(()=>{if(!tEnd){T.className='';T.hidden=true;upd()}},5000);return}
