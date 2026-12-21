@@ -625,7 +625,7 @@ function fDraw(){if(!fx)return;const c=fx,S=400,now=Date.now(),run=tEnd>now,left
  c.fillStyle=hot?'#ff5500':'#121316';c.fillRect(0,0,S,S);
  c.lineWidth=18;c.lineCap='round';c.strokeStyle='#2b2e34';c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();
  if(f>0){c.strokeStyle=hot?'#121316':'#ff5500';c.beginPath();c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke()}
- c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=run?'#f2f2ef':hot?'#121316':'#ff5500';c.font='700 150px "Barlow Condensed",Inter,sans-serif';c.fillText(run?mmss(left):lastTimed?'DONE':'GO',cx,cy+44);
+ c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=run?'#f2f2ef':hot?'#121316':'#ff5500';c.font='700 150px "Barlow Condensed",Inter,sans-serif';c.fillText(run?mmss(left):lastTimed?'STOP':'GO',cx,cy+44);
  let t='';try{const L=exs();let i=idx;if(!(i<L.length&&doneN(L[i])<nSets(L[i])))i=nextOpen(L,idx);const x=L[i];t=x?'set '+(doneN(x)+1)+' of '+nSets(x):'all done'}catch(e){}
  c.fillStyle=hot?'#121316':'#9a9da5';c.font='500 26px Inter,sans-serif';c.fillText(t,cx,cy+96)}
 function fBtn(){const b=$('tfloat');if(!b)return;b.hidden=!canFloat();b.setAttribute('aria-pressed',String(!!fv&&document.pictureInPictureElement===fv))}
@@ -643,7 +643,7 @@ function upd0(){
  const left=(tEnd-Date.now())/1000;
  if(left<=0){beep(tNext?1:2);try{navigator.vibrate?.([200,100,200,100,300])}catch(e){}
   if(tNext){const f=tNext;tNext=null;f();return}
-  tEnd=0;clearInterval(tI);tI=null;const timed=/· go!$/.test(tLab);lastTimed=timed;T.className='go';$('tlabel').textContent=timed?'Time is up · tick it ✓':'Go: next set';$('tnum').textContent=timed?'DONE':'GO';ring(1);if(!timed)goFlash();
+  tEnd=0;clearInterval(tI);tI=null;const timed=/· go!$/.test(tLab);lastTimed=timed;T.className='go';$('tlabel').textContent=timed?'Stop · tick it ✓':'Go: next set';$('tnum').textContent=timed?'STOP':'GO';ring(1);if(!timed)goFlash();
   setTimeout(()=>{if(!tEnd){T.className='';T.hidden=true;upd()}},5000);return}
  T.className='run';$('tnum').textContent=mmss(Math.ceil(left));$('tlabel').textContent=tLab;ring(left/tTot);
 }
