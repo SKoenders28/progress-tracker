@@ -612,7 +612,7 @@ function fInit(){if(fv)return;const cv=document.createElement('canvas');cv.width
  fv.addEventListener('enterpictureinpicture',()=>{fBtn()});fv.addEventListener('leavepictureinpicture',()=>{clearInterval(fI);fI=null;fBtn()})}
 let fFlip=false;
 function fDraw(){if(!fx)return;const c=fx,S=400,now=Date.now(),run=tEnd>now,left=run?Math.ceil((tEnd-now)/1000):0,f=run?Math.max(0,Math.min(1,(tEnd-now)/1000/(tTot||1))):1,cx=S/2,cy=S/2,r=166;
- const flash=!run&&lastRestEnd&&now-lastRestEnd<30e3;fFlip=!fFlip;const hot=flash&&fFlip;
+ const flash=!run&&lastRestEnd&&now-lastRestEnd<8e3;fFlip=!fFlip;const hot=flash&&fFlip;
  c.fillStyle=hot?'#ff5500':'#121316';c.fillRect(0,0,S,S);
  c.lineWidth=18;c.lineCap='round';c.strokeStyle='#2b2e34';c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();
  if(f>0){c.strokeStyle=hot?'#121316':'#ff5500';c.beginPath();c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke()}
