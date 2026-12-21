@@ -75,6 +75,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <p id="acwho"></p>
 <div class="row">
 <button id="acinst" hidden>Install app on this phone</button>
+<button id="acreset">Reset today's workout</button>
 <button id="acsync">Sync now</button>
 <button id="acimp">Import backup file</button>
 <button id="acexp">Download backup</button>
@@ -546,7 +547,12 @@ function exportLogs(){const b=new Blob([JSON.stringify({app:'progress-tracker',v
 async function importLogs(f){try{const j=JSON.parse(await f.text()),inc=j.logs||j;let n=0;
   for(const k in inc){const r=inc[k];if(!r||typeof r!=='object')continue;const l=logs[k];if(!l||(r.t||0)>(l.t||0)){logs[k]=r.sets?{...r,sets:[...r.sets]}:{...r};n++;push(k)}}
   lsSave();render();acMsg(n?'Imported '+n+' entries. They are saving now.':'Nothing new in that file: you already have all of it.',1)}catch(e){acMsg('That file could not be read.')}}
+function resetToday(){const ks=Object.keys(logs).filter(k=>logs[k]&&logs[k].date===TODAY&&logs[k].type!=='bw');
+ for(const k of ks){delete logs[k];push(k)}lsSave();
+ wu={};draft={};try{stopTimer()}catch(e){}try{floatOff()}catch(e){}sid=autoSid();idx=0;low=false;ready=null;saveState();try{saveHot()}catch(e){}
+ render();return ks.length}
 function initAcct(){
+ $('acreset').onclick=()=>{if(!confirm("Reset today's workout? This removes everything logged today (sets, warm-ups, skips) so you can start fresh. Earlier days are not touched."))return;const n=resetToday();acMsg(n?'Today is reset. '+n+' entries removed.':'Today is reset. Nothing was logged yet.',1)};
  $('sync').onclick=showAcct;$('ago').onclick=authGo;$('amode').onclick=()=>authMode(!authNew);
  $('apw').onkeydown=e=>{if(e.key==='Enter')authGo()};
  $('acclose').onclick=()=>{$('acct').hidden=true};$('acct').onclick=e=>{if(e.target.id==='acct')$('acct').hidden=true};
