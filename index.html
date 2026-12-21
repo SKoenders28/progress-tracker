@@ -609,7 +609,7 @@ function beep(times=1){if(!ac)return;try{if(ac.state==='suspended')ac.resume();
 function swTimer(){try{const c=navigator.serviceWorker?.controller;if(c)c.postMessage(tEnd>Date.now()&&document.visibilityState!=='visible'?{t:'timer',end:tEnd,lab:tLab,next:nextTxt()}:{t:'timer',end:0})}catch(e){}}
 function nextTxt(){try{const L=exs();let i=idx;if(!(i<L.length&&doneN(L[i])<nSets(L[i])))i=nextOpen(L,idx);const x=L[i];if(!x)return 'Last set done. Finish up!';return 'Next: '+x.n+' · set '+(doneN(x)+1)+' of '+nSets(x)}catch(e){return tLab||'Rest'}}
 function askNotify(){try{if(window.Notification&&Notification.permission==='default'&&navigator.serviceWorker?.controller)Notification.requestPermission().catch(()=>{})}catch(e){}}
-let lastRestEnd=0;try{const hh=JSON.parse(localStorage.getItem('gym_hot')||'{}');lastRestEnd=+(hh.lastEnd||hh.tEnd)||0}catch(e){}
+let lastRestEnd=0,lastTimed=false;try{const hh=JSON.parse(localStorage.getItem('gym_hot')||'{}');lastRestEnd=+(hh.lastEnd||hh.tEnd)||0}catch(e){}
 const midWorkout=()=>tEnd>Date.now()||(lastRestEnd&&Date.now()-lastRestEnd<10*60e3)||(!!fv&&document.pictureInPictureElement===fv);
 function saveHot(){if(tEnd)lastRestEnd=tEnd;try{localStorage.setItem('gym_hot',JSON.stringify({date:TODAY,sid,idx,draft,tEnd,tTot,tLab,wu,lastEnd:lastRestEnd,at:Date.now()}))}catch(e){}}
 /* floating timer over other apps (picture-in-picture) */
@@ -621,11 +621,11 @@ function fInit(){if(fv)return;const cv=document.createElement('canvas');cv.width
  fv.addEventListener('enterpictureinpicture',()=>{fBtn()});fv.addEventListener('leavepictureinpicture',()=>{clearInterval(fI);fI=null;fBtn()})}
 let fFlip=false;
 function fDraw(){if(!fx)return;const c=fx,S=400,now=Date.now(),run=tEnd>now,left=run?Math.ceil((tEnd-now)/1000):0,f=run?Math.max(0,Math.min(1,(tEnd-now)/1000/(tTot||1))):1,cx=S/2,cy=S/2,r=166;
- const flash=!run&&lastRestEnd&&now-lastRestEnd<5e3;fFlip=!fFlip;const hot=flash&&fFlip;
+ const flash=!run&&!lastTimed&&lastRestEnd&&now-lastRestEnd<5e3;fFlip=!fFlip;const hot=flash&&fFlip;
  c.fillStyle=hot?'#ff5500':'#121316';c.fillRect(0,0,S,S);
  c.lineWidth=18;c.lineCap='round';c.strokeStyle='#2b2e34';c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();
  if(f>0){c.strokeStyle=hot?'#121316':'#ff5500';c.beginPath();c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke()}
- c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=run?'#f2f2ef':hot?'#121316':'#ff5500';c.font='700 150px "Barlow Condensed",Inter,sans-serif';c.fillText(run?mmss(left):'GO',cx,cy+44);
+ c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=run?'#f2f2ef':hot?'#121316':'#ff5500';c.font='700 150px "Barlow Condensed",Inter,sans-serif';c.fillText(run?mmss(left):lastTimed?'DONE':'GO',cx,cy+44);
  let t='';try{const L=exs();let i=idx;if(!(i<L.length&&doneN(L[i])<nSets(L[i])))i=nextOpen(L,idx);const x=L[i];t=x?'set '+(doneN(x)+1)+' of '+nSets(x):'all done'}catch(e){}
  c.fillStyle=hot?'#121316':'#9a9da5';c.font='500 26px Inter,sans-serif';c.fillText(t,cx,cy+96)}
 function fBtn(){const b=$('tfloat');if(!b)return;b.hidden=!canFloat();b.setAttribute('aria-pressed',String(!!fv&&document.pictureInPictureElement===fv))}
@@ -643,7 +643,7 @@ function upd0(){
  const left=(tEnd-Date.now())/1000;
  if(left<=0){beep(tNext?1:2);try{navigator.vibrate?.([200,100,200,100,300])}catch(e){}
   if(tNext){const f=tNext;tNext=null;f();return}
-  tEnd=0;clearInterval(tI);tI=null;T.className='go';$('tlabel').textContent=/· go!$/.test(tLab)?'Time! Tick it ✓':'Go: next set';$('tnum').textContent='GO';ring(1);goFlash();
+  tEnd=0;clearInterval(tI);tI=null;const timed=/· go!$/.test(tLab);lastTimed=timed;T.className='go';$('tlabel').textContent=timed?'Time is up · tick it ✓':'Go: next set';$('tnum').textContent=timed?'DONE':'GO';ring(1);if(!timed)goFlash();
   setTimeout(()=>{if(!tEnd){T.className='';T.hidden=true;upd()}},5000);return}
  T.className='run';$('tnum').textContent=mmss(Math.ceil(left));$('tlabel').textContent=tLab;ring(left/tTot);
 }
@@ -1058,7 +1058,8 @@ function tick(i){
   const n=nSets(x),all=e.sets.slice(0,n).filter(Boolean).length>=n;
   const tk=k+':'+i,same=tFor===tk&&tEnd>Date.now();
   logs[k]=e;const nx=all?nextOpen(L,idx):idx;
-  if(x.rest>0&&!same){tFor=tk;startTimer(x.rest,all?(L[nx]?'Rest · next: '+L[nx].n:'Rest · last set done'):'Rest · then set '+(e.sets.slice(0,n).filter(Boolean).length+1))}
+  const lastOne=all&&!L[nx];if(lastOne&&tEnd)stopTimer();
+  if(x.rest>0&&!same&&!lastOne){tFor=tk;startTimer(x.rest,all?(L[nx]?'Rest · next: '+L[nx].n:'Rest · last set done'):'Rest · then set '+(e.sets.slice(0,n).filter(Boolean).length+1))}
   if(all){idx=nx;saveState();var adv=1;
    if(isMicro()&&idx>=L.length){const g=PLAN[new Date().getDay()][1];if(g){logs[k]=e;sid=g;const G=exs();idx=Math.max(0,G.findIndex(y=>doneN(y)<nSets(y)));saveState();var swapped=1}}}
   if(draft[x.id])delete draft[x.id][i];
