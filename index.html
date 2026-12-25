@@ -536,12 +536,12 @@ function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&dbMax()<10,r={k:'
  const curl=d?seedW(E('h_curl','DB curls',3,'8–15',60,'Palms up, slow 3 s down.'+T),['inccurl'],1,'incline curls'):null;
  const fpress=d?seedW(E('h_fpress','DB floor press',3,'8–15',90,'Lying on the floor, elbows touch down softly each rep.'+T),['incdb'],1,'incline DB press'):null;
  const glute=E('h_glute','Single-leg glute bridges',3,'10–20/leg',60,'On the floor, squeeze 1 s at the top.'+T,r);
- const L={lowA:d?[squat,hinge,bss,glute,calf]:[squat,hinge,bss,calf],lowB:d?[bss,hinge,squat,glute,calf]:[bss,hinge,squat,calf],
-  upA:kit?[push,pull||row,fpress,dips,delts,tri]:upNo,
-  upB:kit?[push,fpress,pull||row,d?delts:pseudo,d?bis:dips,tri]:upNo,
-  back:noPull?upNo:!d&&!bd?[chin,push,pseudo,diam]:[chin||row,bis,curl,delts,tri],
-  arms:kit?(d||bd?[bis,curl,tri,delts,diam]:[chin,diam,dips,pseudo,pike]):[diam,dips,pseudo,pike]}[kind]||[];
- let out=L.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);if(!/^low/.test(kind)){if(kind==='arms'&&b&&!out.some(x=>x.id==='h_chin'))out.unshift(E('h_chin','Chin-ups',3,'5–12',120,'Slow 3 s down.'+T,r));for(const f of [pseudo,dips,push,diam,pike]){if(out.length>=4)break;if(!out.some(y=>y.id===f.id))out.push(f)}}return out.slice(0,6)}
+ const L={lowA:[squat,hinge,bss,calf],lowB:[bss,hinge,squat,calf],
+  upA:kit?[push,pull||row||pseudo,delts,d?tri:dips]:upNo,
+  upB:kit?[push,pull||row||pseudo,delts,bis||dips]:upNo,
+  back:noPull?upNo:[chin||row,bis,curl||pseudo,delts],
+  arms:kit?(d||bd?[bis,tri,delts,push]:[chin,diam,dips,pike]):[diam,dips,pseudo,pike]}[kind]||[];
+ let out=L.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);if(!/^low/.test(kind)){if(kind==='arms'&&b&&!out.some(x=>x.id==='h_chin'))out.unshift(E('h_chin','Chin-ups',3,'5–12',120,'Slow 3 s down.'+T,r));for(const f of [pseudo,dips,push,diam,pike]){if(out.length>=4)break;if(!out.some(y=>y.id===f.id))out.push(f)}}return out.slice(0,4)}
 const HOMEOF={mon:'lowA',thu:'lowB',tue:'upA',fri:'upB',wed:'back',sat:'arms'};
 function buildHome(){homeReady=true;for(const id in HOMEOF){const base=P.find(q=>q.id===id);if(!base)continue;const o={id:'h_'+id,day:base.day,t:(HOMEOF[id]==='back'?'Back & Biceps':base.t.split(' + ')[0].split(' · ')[0])+'\u00a0· Home',sub:((/^low/.test(HOMEOF[id])?!EQ.db:!EQ.bar&&!EQ.db&&!EQ.band)?(/^low/.test(HOMEOF[id])?'Floor and a chair only. Slow reps, last 1–2 should be hard.':'Floor and a chair only: push-ups and dips. Nothing to pull with, so back and biceps wait for the gym.'):'Home version. Same muscles, built from what you have.'),home:id,x:[...homeX(HOMEOF[id]),...base.x.filter(x=>x.later)]};const i=P.findIndex(q=>q.id===o.id);if(i>=0)P[i]=o;else P.push(o)}}
 let homeReady=false;
