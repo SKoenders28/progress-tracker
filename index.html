@@ -1081,7 +1081,8 @@ function estFor(id){const s0=sid;sid=id;const p=P.find(q=>q.id===id);let r={g:0,
  return r}
 function estTxt(id){const r=estFor(id);return r.g?`~${mins(r.g)} min${r.l?` + sprints ~${mins(r.l)} min`:''}`:(r.l?`~${mins(r.l)} min`:'')}
 function renderSplash(){
- const now=new Date(),[m,g]=PLAN[now.getDay()],dl=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ const now=new Date(),[m,g0]=PLAN[now.getDay()],dl=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ const g=g0&&sid&&sid!==m&&DAY===TODAY&&P.some(q=>q.id===sid)?sid:g0;
  const s0=sid,names=[m,g].filter(Boolean).map(id=>P.find(p=>p.id===id).t.split(' · ')[0]);
  $('sdate').textContent=names.length?`${dl} · ${names.join(', ')}`:`${dl} · Rest day`;
  $('splash').classList.toggle('rest',!names.length);
@@ -1093,7 +1094,7 @@ function renderSplash(){
 <div class="rback">Back Monday: <span>${esc(mo)}</span></div>`;$('sgo').textContent="Let's go";return}
  let h='';
  for(const id of [m,g].filter(Boolean)){sid=id;const p=P.find(q=>q.id===id);
-  h+=`<h2>${esc(p.t.split(' · ')[0])}<span class="est">${esc(estTxt(id))}</span></h2>`+p.x.map(eff).map(x=>{const gl=(goalOf(x)||'').replace(' kg',''),dn=doneN(x)>=nSets(x);return `<p class="${dn?'dn':''}"><b>${dn?'✓ ':''}${esc(x.n)}</b><span>${esc(gl)}</span></p>`}).join('')}
+  h+=`<h2>${esc(p.home?p.t:p.t.split(' · ')[0])}<span class="est">${esc(estTxt(id))}</span></h2>`+(id===s0?exs():p.x.map(eff)).map(x=>{const gl=(goalOf(x)||'').replace(' kg',''),dn=doneN(x)>=nSets(x);return `<p class="${dn?'dn':''}"><b>${dn?'✓ ':''}${esc(x.n)}</b><span>${esc(gl)}</span></p>`}).join('')}
  sid=s0;$('slist').innerHTML=h;
 }
 $('todaybtn').addEventListener('click',()=>{if(isRestDay())restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden';$('sgo').focus()});
