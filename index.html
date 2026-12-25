@@ -191,6 +191,8 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .wu{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}.wu span{font-size:13px;color:var(--mute)}.wu b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:32px;line-height:1.1}.wu p{margin:2px 0 0;font-size:14px;color:var(--mute)}.wu .nav2{margin-top:10px}.wu.done{padding:10px 14px}.wulink{background:none;border:0;padding:0;min-height:36px;font-size:14px;color:var(--mute);text-decoration:underline;margin-bottom:6px}
 .wplan{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}.wplan i{font-style:normal;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--mute)}.wplan i.d{text-decoration:line-through}.wplan i.c{background:var(--ink);color:var(--bg);font-weight:600}.wplan i:last-child{color:var(--acc);font-weight:600}.wu.done b{font-size:22px;color:var(--ok)}
 .why{font-size:14px;margin-bottom:4px}.why summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}.why .hint{color:var(--ink);font-weight:400;margin:4px 0 0}
+.skiprun{display:block;width:100%;margin-top:12px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:600;color:var(--ink)}
+.skipwhy{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
 .goal{display:grid;gap:2px;background:var(--soft);border-radius:14px;padding:12px 16px;margin:6px 0 10px}.goal span{font-size:13px;color:var(--mute)}.goal .gtag{font-style:normal;justify-self:start;background:var(--acc);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;margin:2px 0}.goal small{font-size:13px;color:var(--mute);margin-top:4px}
 .goal small.plates{margin-top:0;font-size:14px;color:var(--ink);font-weight:500}
 .goal small.plates[hidden]{display:none}
@@ -505,7 +507,8 @@ const isMicro=()=>sid==='mA'||sid==='mB';
 const nSets=x=>isMicro()?x.s:isDeload()?Math.max(1,Math.ceil(x.s/2)):low&&x.s>1?x.s-1:x.s;
 const key=id=>DAY+'__'+id;
 const todayE=x=>logs[key(x.id)];
-const doneN=x=>{const e=todayE(x);return e?.sets?Math.min(e.sets.filter(Boolean).length,nSets(x)):0};
+const runSkipped=()=>!!logs['skiprun__'+TODAY];
+const doneN=x=>{if(x.later&&runSkipped())return nSets(x);const e=todayE(x);return e?.sets?Math.min(e.sets.filter(Boolean).length,nSets(x)):0};
 function lastE(id){let b=null,c=null;for(const k in logs){const e=logs[k];if(!(e&&e.ex===id&&e.date<DAY&&e.sets?.some(Boolean)))continue;if(!b||e.date>b.date)b=e;if(!e.easy&&(!c||e.date>c.date))c=e}return c||b}
 const setTxt=s=>s.w!=null?(s.w>0?kg(s.w)+'×'+s.r:'BW×'+s.r):(s.r===1&&s.t?'done':s.r+' reps');
 
@@ -802,10 +805,10 @@ function renderStage(){
   }
  }
  const gymDone=x.later&&L.filter(y=>!y.later).every(y=>doneN(y)>=nSets(y));
- st.innerHTML=heavyNote+(x.later?`<div class="card fin" style="margin-bottom:10px"><h2>${gymDone?'Gym workout done ✓':'Later today'}</h2><p>${gymDone?'Nice. Eat, recover, and do this one later in the day.':'Finish the gym part first. This one is for later.'}</p></div>`:'')+`<div class="card ex"><div class="meta"><span>${idx+1} of ${L.length}</span><b>${n} × ${esc(x.r)}</b><span>${restTxt}</span></div>
+ st.innerHTML=heavyNote+(x.later?`<div class="card fin" style="margin-bottom:10px"><h2>${gymDone?'Gym workout done ✓':'Later today'}</h2><p>${gymDone?'Nice. Eat, recover, and do this one later in the day.':'Finish the gym part first. This one is for later.'}</p>${gymDone?`<button class="skiprun" data-a="skiprun">Skip the run today</button><small class="skipwhy">Still sore or wiped? Skipping is fine. It's saved in History.</small>`:''}</div>`:'')+`<div class="card ex"><div class="meta"><span>${idx+1} of ${L.length}</span><b>${n} × ${esc(x.r)}</b><span>${restTxt}</span></div>
 <h2>${esc(x.n)}</h2>${goal?`<div class="goal"><span>Today's goal</span>${x.bar&&pg&&pg.w>20?`<b class="pltap" role="button" tabindex="0" aria-expanded="false">${esc(goal)}</b><small class="plates" hidden>${esc(platesTxt(pg.w))}</small>`:`<b>${esc(goal)}</b>`}${tag?`<i class="gtag">${esc(tag)}</i>`:''}${stretch?`<em>${esc(stretch)}</em>`:''}${lastTxt?`<small>${esc(lastTxt)}</small>`:''}</div>`:(lastTxt?`<div class="last">${esc(lastTxt)}</div>`:'')}${wuh}<p class="cue">${esc(x.cue)}</p>${hint?(goal?`<details class="why"><summary>Why this goal?</summary><p class="hint">${esc(hint)}</p></details>`:`<div class="hint">${esc(hint)}</div>`):''}${sw}
 <div class="sets">${rows}</div>
-<div class="nav2"><button data-a="prev"${idx===0?' disabled':''}>← Prev</button><button class="pri" data-a="next">${(()=>{const j=nextOpen(L,idx);return j===L.length||j===idx?'Finish':'Next: '+esc(L[j].n)})()}</button></div></div>`;
+<div class="nav2"><button data-a="prev"${idx===0?' disabled':''}>← Prev</button><button class="pri" data-a="next">${(()=>{const j=nextOpen(L,idx);return j===L.length||j===idx||(L[j].later&&!x.later)?'Finish':'Next: '+esc(L[j].n)})()}</button></div></div>`;
 }
 function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(K(x)==='r')return `${n} × ${ls.length?Math.max(...ls.map(s=>s.r)):x.r}`;const pg=prog(x,ls);if(pg)return `${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
 function renderList(){
@@ -836,7 +839,7 @@ function renderProg(){
 }
 const histOpen=new Set();
 function renderHist(){
- const days={};for(const k in logs){const e=logs[k];if(e?.type==='skip'){(days[e.date]=days[e.date]||[]).push([k,{...e,n:'Skipped '+(P.find(p=>p.id===e.s)?.t||'workout'),sets:[],t:e.t}]);continue}if(!e?.sets?.some(Boolean))continue;(days[e.date]=days[e.date]||[]).push([k,e])}
+ const days={};for(const k in logs){const e=logs[k];if(e?.type==='skip'){(days[e.date]=days[e.date]||[]).push([k,{...e,n:e.part==='run'?'Skipped the run':'Skipped '+(P.find(p=>p.id===e.s)?.t||'workout'),sets:[],t:e.t}]);continue}if(!e?.sets?.some(Boolean))continue;(days[e.date]=days[e.date]||[]).push([k,e])}
  const ds=Object.keys(days).sort().reverse();
  if(!ds.length){$('hist').innerHTML=`<div class="empty">No sessions yet.</div>`;return}
  const dayHTML=d=>{const es=days[d].sort((a,b)=>(a[1].t||0)-(b[1].t||0));const ss=[...new Set(es.map(x=>P.find(p=>p.id===x[1].s)?.t).filter(Boolean))].join(' + ');
@@ -1062,7 +1065,7 @@ function tick(i){
   const n=nSets(x),all=e.sets.slice(0,n).filter(Boolean).length>=n;
   const tk=k+':'+i,same=tFor===tk&&tEnd>Date.now();
   logs[k]=e;const nx=all?nextOpen(L,idx):idx;
-  const lastOne=all&&!L[nx];if(lastOne&&tEnd)stopTimer();
+  const lastOne=all&&(!L[nx]||(L[nx].later&&!x.later));if(lastOne&&tEnd)stopTimer();
   if(x.rest>0&&!same&&!lastOne){tFor=tk;startTimer(x.rest,all?(L[nx]?'Rest · next: '+L[nx].n:'Rest · last set done'):'Rest · then set '+(e.sets.slice(0,n).filter(Boolean).length+1))}
   if(all){idx=nx;saveState();var adv=1;
    if(isMicro()&&idx>=L.length){const g=PLAN[new Date().getDay()][1];if(g){logs[k]=e;sid=g;const G=exs();idx=Math.max(0,G.findIndex(y=>doneN(y)<nSets(y)));saveState();var swapped=1}}}
@@ -1097,6 +1100,7 @@ $('stage').addEventListener('click',ev=>{
   tFor='';render();return}
  if(t.dataset.a==='go-low'){low=true;ready='low';saveState();render();return}
  if(t.dataset.a==='to-gym'){sid=PLAN[new Date().getDay()][1];const L=exs();idx=Math.max(0,L.findIndex(x=>doneN(x)<nSets(x)));saveState();render();scrollTo(0,0);return}
+ if(t.dataset.a==='skiprun'){const k='skiprun__'+TODAY;logs[k]={date:TODAY,type:'skip',part:'run',s:sid,t:Date.now()};lsSave();push(k);if(tEnd)stopTimer();const L=exs();idx=L.length;saveState();render();scrollTo(0,0);return}
  if(t.dataset.a==='unskip'){const k='skip__'+TODAY;delete logs[k];lsSave();push(k);render();return}
  if(t.dataset.a==='prev'&&idx>0){idx--;saveState();render()}
  if(t.dataset.a==='next'){const L=exs(),j=nextOpen(L,idx);idx=j===idx?L.length:j;saveState();render();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}
