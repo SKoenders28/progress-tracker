@@ -174,6 +174,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 #modal .btns .eqrow .eq[aria-pressed=true]{background:#121316;border-color:#121316;color:#fff}
 #modal .btns .eqrow .eq.sm{min-height:40px;font-size:14px;font-weight:500}
 #modal .eqq{margin:4px 0 6px;font-size:14px;color:var(--ink);text-align:left}
+#modal .eqq.err{color:var(--acc);font-weight:600}
 .shead p{margin:4px 0 0;color:var(--mute)}
 .lnote{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 10px}
 .lhint{font-size:14px;color:var(--mute);margin:-4px 0 8px}
@@ -1111,10 +1112,10 @@ function askSkip(){const s=sess();if(!s)return;
 function askEquip(go){const base=(sess()?.home)||sid;
  $('mb').classList.add('col');$('mt').textContent='What do you have at home?';$('mp').textContent='Tap what you have. No kit? Just tap Build: bodyweight works too.';$('mp').hidden=false;
  const it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']],W=[['light','Light (under 10 kg)'],['medium','10–15 kg'],['heavy','17.5 kg +']];
- const draw=()=>{$('mb').innerHTML=`<div class="eqrow">${it.map(([k,l])=>`<button class="eq" data-eq="${k}" aria-pressed="${!!EQ[k]}">${l}</button>`).join('')}</div>${EQ.db?`<p class="eqq">How heavy is your heaviest dumbbell?</p><div class="eqrow">${W.map(([k,l])=>`<button class="eq sm" data-dbw="${k}" aria-pressed="${(EQ.dbw||'medium')===k}">${l}</button>`).join('')}</div>`:''}<button class="pri" data-eqgo="1">${go?'Build my home workout':'Save'}</button><button data-eqx="1">Cancel</button>`};draw();
- $('modal').hidden=false;$('modal').onclick=ev=>{const e=ev.target.closest('[data-eq]');if(e){const k=e.dataset.eq;EQ[k]=EQ[k]?0:1;draw();return}const w=ev.target.closest('[data-dbw]');if(w){EQ.dbw=w.dataset.dbw;draw();return}
+ const draw=()=>{$('mb').innerHTML=`<div class="eqrow">${it.map(([k,l])=>`<button class="eq" data-eq="${k}" aria-pressed="${!!EQ[k]}">${l}</button>`).join('')}</div>${EQ.db?`<p class="eqq" id="eqq">How heavy is your heaviest dumbbell?</p><div class="eqrow">${W.map(([k,l])=>`<button class="eq sm" data-dbw="${k}" aria-pressed="${EQ.dbw===k}">${l}</button>`).join('')}</div>`:''}<button class="pri" data-eqgo="1">${go?'Build my home workout':'Save'}</button><button data-eqx="1">Cancel</button>`};draw();
+ $('modal').hidden=false;$('modal').onclick=ev=>{const e=ev.target.closest('[data-eq]');if(e){const k=e.dataset.eq;EQ[k]=EQ[k]?0:1;if(k==='db'&&!EQ.db)delete EQ.dbw;draw();return}const w=ev.target.closest('[data-dbw]');if(w){EQ.dbw=w.dataset.dbw;draw();return}
   if(ev.target.closest('[data-eqx]')||ev.target.id==='modal'){closeM();return}
-  if(ev.target.closest('[data-eqgo]')){try{localStorage.setItem('gym_equip',JSON.stringify(EQ))}catch(_){}buildHome();closeM();if(HOMEOF[base]){sid='h_'+base;idx=0;quick=false;saveState()}render();scrollTo(0,0)}}}
+  if(ev.target.closest('[data-eqgo]')){if(EQ.db&&!['light','medium','heavy'].includes(EQ.dbw)){const q=$('eqq');q.textContent='Pick how heavy your dumbbells are first.';q.classList.add('err');return}try{localStorage.setItem('gym_equip',JSON.stringify(EQ))}catch(_){}buildHome();closeM();if(HOMEOF[base]){sid='h_'+base;idx=0;quick=false;saveState()}render();scrollTo(0,0)}}}
 /* catch up: a main session you missed in the last 3 days, offered on an optional or rest day */
 function missedSession(){const [,g0]=PLAN[new Date().getDay()];if(g0&&g0!=='sat')return null;const out=[];
  for(let back=1;back<=3;back++){const d=new Date();d.setDate(d.getDate()-back);const ds=d.toISOString().slice(0,10),g=PLAN[d.getDay()][1];if(!g||g==='sat'||g==='wed')continue;
