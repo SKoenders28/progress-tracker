@@ -524,8 +524,8 @@ function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&EQ.dbw!=='medium'
  const L={lowA:[squat,hinge,bss,calf],lowB:[bss,hinge,squat,calf],upA:[push,pull,delts,tri],upB:[pull,push,delts,bis],back:[b?E('h_chin','Chin-ups (palms toward you)',4,'5–12',120,'Slow 3 s down.'+T,r):pull,row,bis,rear],arms:[bis,tri,delts,push]}[kind]||[];
  return L.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i)}
 const HOMEOF={mon:'lowA',thu:'lowB',tue:'upA',fri:'upB',wed:'back',sat:'arms'};
-function buildHome(){for(const id in HOMEOF){const base=P.find(q=>q.id===id);if(!base)continue;const o={id:'h_'+id,day:base.day,t:base.t.split(' + ')[0].split(' · ')[0]+' · Home',sub:'Home version. Same muscles, built from what you have.',home:id,x:[...homeX(HOMEOF[id]),...base.x.filter(x=>x.later)]};const i=P.findIndex(q=>q.id===o.id);if(i>=0)P[i]=o;else P.push(o)}}
-buildHome();
+function buildHome(){homeReady=true;for(const id in HOMEOF){const base=P.find(q=>q.id===id);if(!base)continue;const o={id:'h_'+id,day:base.day,t:base.t.split(' + ')[0].split(' · ')[0]+' · Home',sub:'Home version. Same muscles, built from what you have.',home:id,x:[...homeX(HOMEOF[id]),...base.x.filter(x=>x.later)]};const i=P.findIndex(q=>q.id===o.id);if(i>=0)P[i]=o;else P.push(o)}}
+let homeReady=false;
 const K=x=>x.k||'w';
 
 let logs={},sid=null,idx=0,draft={},low=false,swaps={},view='train',ready=null;
@@ -1091,7 +1091,7 @@ function renderSplash(){
 }
 $('todaybtn').addEventListener('click',()=>{if(isRestDay())restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden';$('sgo').focus()});
 $('sgo').addEventListener('click',()=>{ensureAudio();beep();try{navigator.vibrate?.([120,60,200])}catch(e){}$('splash').hidden=true;document.documentElement.style.overflow='';try{localStorage.setItem('gym_splash_t',String(Date.now()))}catch(e){}});
-function render(){if(String(sid).startsWith('h_'))safe(buildHome);[renderChips,renderHead,renderStage,renderList].forEach(safe);if(view==='prog'){if(!$('pdetail').hidden)safe(renderDetail);else{safe(coachNotes);safe(renderProg);safe(drawOv)}}if(view==='hist'){[renderBW,renderCal,renderHist].forEach(safe)}}
+function render(){safe(buildHome);[renderChips,renderHead,renderStage,renderList].forEach(safe);if(view==='prog'){if(!$('pdetail').hidden)safe(renderDetail);else{safe(coachNotes);safe(renderProg);safe(drawOv)}}if(view==='hist'){[renderBW,renderCal,renderHist].forEach(safe)}}
 
 /* actions */
 function modal(t,p,btns,col){$('mb').classList.toggle('col',!!col);$('mt').textContent=t;$('mp').textContent=p;$('mp').hidden=!p;$('mb').innerHTML=btns.map((b,i)=>`<button data-m="${i}" class="${b.pri?'pri':''}">${esc(b.l)}</button>`).join('');$('modal').hidden=false;$('modal').onclick=ev=>{const b=ev.target.closest('[data-m]');if(b)btns[+b.dataset.m].f();else if(ev.target.id==='modal')closeM()};$('mb').querySelector('button')?.focus()}
@@ -1206,7 +1206,7 @@ addEventListener('claude:export',e=>{const rows=[];for(const k in logs){const x=
 
 function start(d){
  d=d||{};if(!d.date){try{const hh=JSON.parse(localStorage.getItem('gym_hot')||'null');if(hh&&hh.date===TODAY)d=hh}catch(e){}}
- lsLoad();loadState();
+ lsLoad();try{buildHome()}catch(e){}loadState();
  if(d.date===TODAY&&d.sid!==undefined){sid=d.sid;idx=d.idx|0;draft=d.draft||{};wu=d.wu||{}}
  if(d.tEnd>Date.now()){tEnd=d.tEnd;tTot=d.tTot||60;tLab=d.tLab||'Rest';tI=setInterval(upd,250)}
  initAcct();initInst();render();safe(upd);if(isRestDay())restPick(true);safe(renderSplash);{let st=0;try{st=+localStorage.getItem('gym_splash_t')||0}catch(e){}if((!isRestDay()&&Date.now()-st<2*3600e3)||midWorkout())$('splash').hidden=true}if(!$('splash').hidden)document.documentElement.style.overflow='hidden';connect();
