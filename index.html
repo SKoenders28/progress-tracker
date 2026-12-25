@@ -521,7 +521,7 @@ function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&EQ.dbw==='light',
  const delts=d?seedW(E('h_latr','DB lateral raises',3,'12–20',60,'Light and strict.'+T),['latraise'],1,'lateral raises'):bd?E('h_blat','Band lateral raises',3,'12–20',60,'Stand on the band, slow on the way down.'+T,r):E('h_pike','Pike push-ups',3,'6–15',90,'Hips high, head between your hands.'+T,r);
  const diam=E('h_diam','Diamond push-ups',3,'6–20',60,'Hands together under your chest, elbows tucked.'+T,r),pike=E('h_pike','Pike push-ups',3,'6–15',90,'Hips high, head between your hands.'+T,r),dips=E('h_dips','Dips on a chair',3,'8–20',75,'Hands on the edge of a chair behind you, legs out.'+T,r),pseudo=E('h_pseudo','Pseudo planche push-ups',3,'5–12',90,'Fingers pointing back toward your feet, lean your shoulders forward past your hands. More lean = harder. Wrists sore? Use fists, or start on your knees.'+T,r);
  const tri=d?seedW(E('h_ohtri','Overhead DB triceps extension',3,'10–15',60,'Deep stretch at the bottom.'+T),[],.8,''):diam;
- const bis=d?seedW(E('h_hammer','DB hammer curls',3,'8–15',60,'No swinging.'+T),['hammer'],1,'hammer curls'):bd?E('h_bcurl','Band curls',3,'12–20',60,'Stand on the band, squeeze at the top.'+T,r):b?E('h_chin','Chin-ups (palms toward you)',3,'5–12',120,'Slow 3 s down.'+T,r):null;
+ const bis=d?seedW(E('h_hammer','DB hammer curls',3,'8–15',60,'No swinging.'+T),['hammer'],1,'hammer curls'):bd?E('h_bcurl','Band curls',3,'12–20',60,'Stand on the band, squeeze at the top.'+T,r):b?E('h_chin','Chin-ups',3,'5–12',120,'Slow 3 s down.'+T,r):null;
  const row=d?seedW(E('h_dbrow','One-arm DB row',3,'10–15',75,'Knee on a chair, pull to your hip.'+T),['cablerow','hirow'],.45,'rows'):bd?E('h_brow','Band rows',3,'12–20',60,'Squeeze your shoulder blades.'+T,r):null;
  const rear=d?seedW(E('h_rdfly','DB rear-delt fly (bent over)',3,'12–20',60,'Light, lead with your elbows.'+T),['reardelt'],1,'rear-delt fly'):bd?E('h_pullapart','Band pull-aparts',3,'15–25',45,'Arms straight.'+T,r):null;
  const squat=d&&!lite?seedW(E('h_gobsq','Goblet squats',4,'10–20',90,'Heaviest dumbbell at your chest, 3 s down.'+T),['zercher'],1,'Zercher'):E('h_tsq','Squats, 3 s down',4,'15–25',75,'Pause 1 s at the bottom.'+T,r);
@@ -530,10 +530,14 @@ function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&EQ.dbw==='light',
  const calf=E('h_calf','Single-leg calf raises',3,'12–20/leg',45,'Hold a wall, slow, full range.'+T,r);
  const kit=b||d||bd,noPull=!b&&!d&&!bd;
  const upNo=[push,pseudo,dips,pike];
- const L={lowA:[squat,hinge,bss,calf],lowB:[bss,hinge,squat,calf],
-  upA:kit?[push,pull||row,delts,tri]:upNo,upB:kit?[pull||row,push,delts,bis||tri]:upNo,
-  back:noPull?upNo:[b?E('h_chin','Chin-ups (palms toward you)',4,'5–12',120,'Slow 3 s down.'+T,r):row,row&&b?row:null,bis,rear],
-  arms:kit?[bis,tri,delts,push]:[diam,dips,pseudo,pike]}[kind]||[];
+ const chin=b?E('h_chin','Chin-ups',4,'5–12',120,'Slow 3 s down.'+T,r):null;
+ const curl=d?seedW(E('h_curl','DB curls',3,'8–15',60,'Palms up, slow 3 s down.'+T),['inccurl','preacher'],1,'curls'):null;
+ const glute=E('h_glute','Single-leg glute bridges',3,'10–20/leg',60,'On the floor, squeeze 1 s at the top.'+T,r);
+ const L={lowA:d?[squat,hinge,bss,glute,calf]:[squat,hinge,bss,calf],lowB:d?[bss,hinge,squat,glute,calf]:[bss,hinge,squat,calf],
+  upA:kit?[push,pull||row,pull?row:null,delts,tri,dips]:upNo,
+  upB:kit?[pull||row,push,pull?row:null,delts,bis,tri]:upNo,
+  back:noPull?upNo:!d&&!bd?[chin,pull,push,pseudo]:[chin||row,chin?row:null,bis,curl,d?E('h_pullover','DB pullover (lying on the floor)',3,'10–15',60,'One dumbbell, both hands, long stretch over your head.'+T):null,bd?E('h_pullapart','Band pull-aparts',3,'15–25',45,'Arms straight, squeeze at the back.'+T,r):null],
+  arms:kit?(d||bd?[bis,curl,tri,delts,diam]:[chin,diam,dips,pseudo,pike]):[diam,dips,pseudo,pike]}[kind]||[];
  return L.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i)}
 const HOMEOF={mon:'lowA',thu:'lowB',tue:'upA',fri:'upB',wed:'back',sat:'arms'};
 function buildHome(){homeReady=true;for(const id in HOMEOF){const base=P.find(q=>q.id===id);if(!base)continue;const o={id:'h_'+id,day:base.day,t:base.t.split(' + ')[0].split(' · ')[0]+' · Home',sub:((/^low/.test(HOMEOF[id])?!EQ.db:!EQ.bar&&!EQ.db&&!EQ.band)?(/^low/.test(HOMEOF[id])?'Floor and a chair only. Slow reps, last 1–2 should be hard.':'Floor and a chair only: push-ups and dips. Nothing to pull with, so back and biceps wait for the gym.'):'Home version. Same muscles, built from what you have.'),home:id,x:[...homeX(HOMEOF[id]),...base.x.filter(x=>x.later)]};const i=P.findIndex(q=>q.id===o.id);if(i>=0)P[i]=o;else P.push(o)}}
