@@ -345,7 +345,12 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .stats .big{font-size:40px;display:block}
 .stats span{font-size:13px;color:var(--mute)}
 .mon{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.mon h3{font-size:24px;margin-bottom:8px}
+.mon h3{font-size:24px;margin-bottom:0}
+.mhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;text-align:center}
+.mhd small{font-size:13px;color:var(--mute)}
+.marr{width:44px;height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:26px;line-height:1;color:var(--ink)}
+.marr:disabled{opacity:.25}
+#calmon{touch-action:pan-y}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
 .grid .wd{font-size:12px;color:var(--mute)}
 .cd{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:15px;border:0;background:var(--bg);color:var(--ink);padding:0}
@@ -902,10 +907,12 @@ function renderHist(){
  const dayHTML=d=>{const es=days[d].sort((a,b)=>(a[1].t||0)-(b[1].t||0));const ss=[...new Set(es.map(x=>P.find(p=>p.id===x[1].s)?.t).filter(Boolean))].join(' + ');
   return `<div class="day" id="day-${d}"><h3>${nice(d)}<span>${esc(ss)}</span></h3>${es.map(([k,e])=>`<div class="he"><div><b>${esc(e.n)}</b><span>${e.type==='skip'?'Skipped':esc(e.sets.filter(Boolean).map(setTxt).join(' · '))}</span></div><button class="del" data-k="${esc(k)}">Delete</button></div>`).join('')}</div>`};
  const months={};for(const d of ds)(months[d.slice(0,7)]=months[d.slice(0,7)]||[]).push(d);
- $('hist').innerHTML=Object.keys(months).sort().reverse().map(m=>{const L=months[m],[y,mo]=m.split('-').map(Number);
+ const showM=calMon||TODAY.slice(0,7);
+ $('hist').innerHTML=Object.keys(months).sort().reverse().filter(m=>m===showM).map(m=>{const L=months[m],[y,mo]=m.split('-').map(Number);
   const name=new Date(y,mo-1,1).toLocaleDateString('en-GB',{month:'long'})+(y!==new Date().getFullYear()?' '+y:'');
   const tr=L.filter(d=>days[d].some(x=>x[1].type!=='skip')).length,ex=L.reduce((a,d)=>a+days[d].filter(x=>x[1].type!=='skip').length,0);
-  return `<details class="rules hmon" data-m="${m}"${histOpen.has(m)?' open':''}><summary><span>${esc(name)} workout notes</span><small>${tr} ${tr===1?'day':'days'} · ${ex} exercises</small></summary>${L.map(dayHTML).join('')}</details>`}).join('');
+  return `<details class="rules hmon" data-m="${m}"${histOpen.has(m)||m!==TODAY.slice(0,7)?' open':''}><summary><span>${esc(name)} workout notes</span><small>${tr} ${tr===1?'day':'days'} · ${ex} exercises</small></summary>${L.map(dayHTML).join('')}</details>`}).join('');
+ if(!$('hist').innerHTML)$('hist').innerHTML=`<div class="empty">No sessions logged in this month.</div>`;
 }
 function renderBW(){
  const keep=$('bwin')?.value||'',keepD=$('bwd')?.value||TODAY;
@@ -935,6 +942,8 @@ document.addEventListener('change',ev=>{if(ev.target.id==='bwdn'){setBwd(ev.targ
 $('bw').addEventListener('submit',ev=>{ev.preventDefault();const v=num($('bwin').value);if(!(v>30&&v<250)){$('bwin').focus();return}
  const bd=$('bwd').value&&$('bwd').value<=TODAY?$('bwd').value:TODAY;const k='bw__'+bd;logs[k]={type:'bw',date:bd,kg:v,t:Date.now()};$('bwin').value='';lsSave();push(k);render()});
 function trainDays(){const s=new Set();for(const k in logs){const e=logs[k];if(e?.sets?.some(Boolean))s.add(e.date)}return s}
+let calMon=null;
+function calGo(dir){const all=[...trainDays()].sort(),first=(all[0]||TODAY).slice(0,7),cur=TODAY.slice(0,7);let [y,m]=(calMon||cur).split('-').map(Number);m+=dir;if(m<1){m=12;y--}if(m>12){m=1;y++}const nx=y+'-'+pad(m);if(nx<first||nx>cur)return;calMon=nx;renderCal();renderHist()}
 function renderCal(){
  const days=trainDays(),all=[...days].sort(),now=new Date();
  const first=all[0]||TODAY;let [y,m]=first.split('-').map(Number);const ty=now.getFullYear(),tm=now.getMonth()+1;
@@ -943,12 +952,15 @@ function renderCal(){
  const [fy,fm,fd]=first.split('-').map(Number);const weeks=Math.max(1,Math.ceil((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(fy,fm-1,fd))/864e5/7+1e-9));
  const avg=Math.round(days.size/weeks*10)/10;
  let h=`<div class="stats"><div><b class="big">${days.size}</b><span>training days</span></div><div><b class="big">${wk}</b><span>this week</span></div><div><b class="big">${avg}</b><span>per week</span></div></div>`;
- for(const [yy,mm] of months.reverse()){
+ if(!calMon||!months.some(([a,b])=>a+'-'+pad(b)===calMon))calMon=months[months.length-1].join('-').replace(/-(\d)$/,'-0$1');
+ const ci=months.findIndex(([a,b])=>a+'-'+pad(b)===calMon);
+ for(const [yy,mm] of [months[ci]]){
   const off=(new Date(yy,mm-1,1).getDay()+6)%7,dim=new Date(yy,mm,0).getDate();
   let c=['Mo','Tu','We','Th','Fr','Sa','Su'].map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(off);
   for(let d=1;d<=dim;d++){const ds=yy+'-'+pad(mm)+'-'+pad(d),on=days.has(ds),sk=!on&&logs['skip__'+ds];
    c+=on?`<button class="cd on${ds===TODAY?' td':''}" data-d="${ds}" aria-label="${nice(ds)}: trained">${d}</button>`:`<span class="cd${sk?' sk':''}${ds>TODAY?' fut':''}${ds===TODAY?' td':''}"${sk?' aria-label="'+nice(ds)+': skipped"':''}>${d}</span>`}
-  h+=`<div class="mon"><h3>${new Date(yy,mm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h3><div class="grid">${c}</div><div class="leg"><span><i></i>Trained</span><span><i class="s"></i>Skipped</span><span><i class="t"></i>Today</span></div></div>`}
+  const md=[...days].filter(d=>d.startsWith(yy+'-'+pad(mm))).length;
+  h+=`<div class="mon" id="calmon"><div class="mhd"><button class="marr" data-cm="-1" aria-label="Previous month"${ci<=0?' disabled':''}>‹</button><div><h3>${new Date(yy,mm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h3><small>${md} ${md===1?'day':'days'} trained</small></div><button class="marr" data-cm="1" aria-label="Next month"${ci>=months.length-1?' disabled':''}>›</button></div><div class="grid">${c}</div><div class="leg"><span><i></i>Trained</span><span><i class="s"></i>Skipped</span><span><i class="t"></i>Today</span></div></div>`}
  $('cal').innerHTML=h;
 }
 const ADD=new Set(['dips','pullup','pullup_bw','tridips']);
@@ -1201,7 +1213,8 @@ function swOpen(bid){const base=P.flatMap(q=>q.x).find(x=>x.id===bid);if(!base?.
 function swClose(){const sh=$('swsheet');if(!sh||sh.hidden)return;sh.classList.remove('on');setTimeout(()=>{sh.hidden=true;sh.querySelector('.sh').style.transform='';document.querySelector('.swb')?.focus()},220)}
 $('stage').addEventListener('click',ev=>{const b=ev.target.closest('[data-swb]');if(b)swOpen(b.dataset.swb);const pl=ev.target.closest('.pltap');if(pl){const sm=pl.parentNode.querySelector('.plates');sm.hidden=!sm.hidden;pl.setAttribute('aria-expanded',String(!sm.hidden))}});
 $('stage').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('pltap')){ev.preventDefault();ev.target.click()}});
-$('cal').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(!b)return;const el=$('day-'+b.dataset.d);if(!el)return;const dt=el.closest('details');if(dt&&!dt.open){dt.open=true;histOpen.add(dt.dataset.m)}el.scrollIntoView({block:'start',behavior:'smooth'})});
+{let sx=null,sy=0;$('cal').addEventListener('pointerdown',e=>{if(e.target.closest('#calmon')){sx=e.clientX;sy=e.clientY}});addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)calGo(dx<0?1:-1)});addEventListener('pointercancel',()=>{sx=null})}
+$('cal').addEventListener('click',ev=>{const a=ev.target.closest('[data-cm]');if(a){calGo(+a.dataset.cm);return}const b=ev.target.closest('[data-d]');if(!b)return;const el=$('day-'+b.dataset.d);if(!el)return;const dt=el.closest('details');if(dt&&!dt.open){dt.open=true;histOpen.add(dt.dataset.m)}el.scrollIntoView({block:'start',behavior:'smooth'})});
 $('hist').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset?.m){d.open?histOpen.add(d.dataset.m):histOpen.delete(d.dataset.m)}},true);
 $('hist').addEventListener('click',ev=>{const b=ev.target.closest('.del');if(!b)return;
  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Delete'}},3000);return}
