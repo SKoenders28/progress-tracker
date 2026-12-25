@@ -707,7 +707,7 @@ function renderHead(){
  const dl=s&&isDeload()?'<p class="note"><b>Deload week:</b> half the sets, same weights, stop 2–3 reps short of failure.</p>':'';
  let rough='';if(s&&!low&&!isMicro()&&!isDeload()&&DAY===TODAY){const f=exs().find(x=>K(x)==='w'&&doneN(x)>0);const ss=f?(logs[DAY+'__'+f.id]?.sets||[]).filter(Boolean):[];if(f&&ss.some(z=>z.r>0&&z.r<=f.lo-2)&&exs().indexOf(f)<=1)rough=`<div class="rough"><b>Rough start.</b> Your first set was well under the range. Body's telling you something. Switch to Drained mode: same weights, fewer sets, and it won't count against you.<button data-a="go-low">Switch to Drained mode</button></div>`}
  const spo=s&&low&&!isMicro()&&s.x.some(x=>DRAIN_SKIP.has(x.id))?'<p class="note">Sprints are off today. Fast running on a tired body is how hamstrings get pulled.</p>':'';
- $('shead').innerHTML=s?`<div class="shrow"><h2>${esc(s.t)}</h2>${s.home&&DAY===TODAY?'<button id="backgym" class="skipbtn">Gym version</button>':sk?'<button id="skipbtn" class="skipbtn">Skip workout</button>':''}</div><p>${esc(s.sub)}</p>${quick&&!isMicro()?'<p class="note"><b>Short on time:</b> just the 3 most important exercises today. <button class="linkb" data-a="fullsess">Show all</button></p>':''}${s.home&&DAY===TODAY?'<p class="note">Home kit: '+esc([EQ.bar&&'pull-up bar',EQ.db&&'dumbbells',EQ.band&&'band'].filter(Boolean).join(', ')||'bodyweight only')+'. <button class="linkb" data-a="equip">Change</button></p>':''}${catchUp()}${mdone}${dl}${spo}${rough}`:'';
+ $('shead').innerHTML=s?`<div class="shrow"><h2>${esc(s.t)}</h2>${s.home&&DAY===TODAY?'<button id="backgym" class="skipbtn">Gym version</button>':sk?'<button id="skipbtn" class="skipbtn">Skip workout</button>':''}</div><p>${esc(s.sub)}</p>${quick&&!isMicro()?'<p class="note"><b>Quick gym session:</b> just the 3 key lifts today, about 25 min. <button class="linkb" data-a="fullsess">Show all</button></p>':''}${s.home&&DAY===TODAY?'<p class="note">Home kit: '+esc([EQ.bar&&'pull-up bar',EQ.db&&'dumbbells',EQ.band&&'band'].filter(Boolean).join(', ')||'bodyweight only')+'. <button class="linkb" data-a="equip">Change</button></p>':''}${catchUp()}${mdone}${dl}${spo}${rough}`:'';
  $('lh').hidden=!s;
 }
 /* working weight = the heaviest weight you did inside the rep range last time */
@@ -1087,9 +1087,9 @@ function render(){[renderChips,renderHead,renderStage,renderList].forEach(safe);
 function modal(t,p,btns,col){$('mb').classList.toggle('col',!!col);$('mt').textContent=t;$('mp').textContent=p;$('mp').hidden=!p;$('mb').innerHTML=btns.map((b,i)=>`<button data-m="${i}" class="${b.pri?'pri':''}">${esc(b.l)}</button>`).join('');$('modal').hidden=false;$('modal').onclick=ev=>{const b=ev.target.closest('[data-m]');if(b)btns[+b.dataset.m].f();else if(ev.target.id==='modal')closeM()};$('mb').querySelector('button')?.focus()}
 function closeM(){$('modal').hidden=true}
 function askSkip(){const s=sess();if(!s)return;
- modal(`Skip ${s.t}?`,'What is going on? Pick the closest one and I will adjust today.',[
-  {l:"Can't get to the gym → train at home",pri:1,f:()=>askEquip(true)},
-  {l:'Short on time → quick version',f:()=>{closeM();quick=true;idx=0;saveState();render();scrollTo(0,0)}},
+ modal(`Skip ${s.t}?`,'Pick what fits. Only the last one skips the day.',[
+  {l:"Can't get to the gym → home workout instead",pri:1,f:()=>askEquip(true)},
+  {l:'Short on time → quick gym session (3 key lifts)',f:()=>{closeM();quick=true;idx=0;saveState();render();scrollTo(0,0)}},
   {l:'Just not today',f:()=>modal("So you're telling me you're a bitch?",'',[{l:'Yes',f:doSkip},{l:'Yes',pri:1,f:doSkip}])},
   {l:"No, I'll train",f:closeM}],1)}
 function askEquip(go){const base=(sess()?.home)||sid;
