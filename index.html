@@ -167,6 +167,11 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 #modal p{margin:0 0 18px;color:var(--mute)}
 #modal .btns{display:flex;gap:10px}#modal .btns button{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);background:none;font-weight:600;font-size:17px}
 #modal .btns .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#modal .btns.col{flex-direction:column}
+#modal .btns.col button{flex:none;font-size:16px;text-align:left;padding:0 16px}
+#modal .btns .eqrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+#modal .btns .eqrow .eq{flex:1 1 auto;min-height:48px;border-radius:999px;text-align:center;font-size:15px;color:var(--ink)}
+#modal .btns .eqrow .eq[aria-pressed=true]{background:#121316;border-color:#121316;color:#fff}
 .shead p{margin:4px 0 0;color:var(--mute)}
 .lnote{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 10px}
 .lhint{font-size:14px;color:var(--mute);margin:-4px 0 8px}
@@ -191,6 +196,17 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .wu{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}.wu span{font-size:13px;color:var(--mute)}.wu b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:32px;line-height:1.1}.wu p{margin:2px 0 0;font-size:14px;color:var(--mute)}.wu .nav2{margin-top:10px}.wu.done{padding:10px 14px}.wulink{background:none;border:0;padding:0;min-height:36px;font-size:14px;color:var(--mute);text-decoration:underline;margin-bottom:6px}
 .wplan{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}.wplan i{font-style:normal;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--mute)}.wplan i.d{text-decoration:line-through}.wplan i.c{background:var(--ink);color:var(--bg);font-weight:600}.wplan i:last-child{color:var(--acc);font-weight:600}.wu.done b{font-size:22px;color:var(--ok)}
 .why{font-size:14px;margin-bottom:4px}.why summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}.why .hint{color:var(--ink);font-weight:400;margin:4px 0 0}
+.eqrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;width:100%}
+.eq{flex:1 1 auto;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px;padding:0 14px;color:var(--ink)}
+.eq[aria-pressed=true]{background:#121316;color:#fff;border-color:#121316}
+.linkb{background:none;border:0;padding:0;color:var(--acc);font-weight:600;font-size:inherit;text-decoration:underline;cursor:pointer}
+.cu{background:#121316;color:#f2f2ef;border-radius:16px;padding:14px 16px;margin:10px 0 4px;display:grid;gap:4px}
+.cu i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;color:#ff5500}
+.cu b{font:700 24px/1.05 'Barlow Condensed',sans-serif}
+.cu span{font-size:14px;color:#c9cbd0}
+.cu div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cugo{background:#ff5500;color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 16px;font-weight:600;font-size:15px}
+.cux{background:none;color:#c9cbd0;border:1px solid #3a3d44;border-radius:999px;min-height:44px;padding:0 16px;font-size:15px}
 .skiprun{display:block;width:100%;margin-top:12px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:600;color:var(--ink)}
 .skipwhy{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
 .goal{display:grid;gap:2px;background:var(--soft);border-radius:14px;padding:12px 16px;margin:6px 0 10px}.goal span{font-size:13px;color:var(--mute)}.goal .gtag{font-style:normal;justify-self:start;background:var(--acc);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;margin:2px 0}.goal small{font-size:13px;color:var(--mute);margin-top:4px}
@@ -478,6 +494,36 @@ E('bander','Band External Rotations',2,'12/arm',30,'Elbow pinned to your side.',
 E('clappush','Clap Push-Ups',3,'5–6',90,'Explode up, clap, land soft with bent elbows. If a rep gets noticeably slower, end the set there.',{k:'r'}),
 E('taps','Plank Shoulder Taps',3,'10/side',30,'Anti-rotation core stability.',{k:'r'})]}
 ];
+
+/* home versions: same goal, built from what you have at home */
+let EQ={bar:0,db:0,band:0};try{EQ={...EQ,...JSON.parse(localStorage.getItem('gym_equip')||'{}')}}catch(e){}
+const HOMECUE='Light weight is fine: take every set to 1–2 reps before failure, that is what makes it work.';
+function homeX(kind){const H=[],b=EQ.bar,d=EQ.db,bd=EQ.band,r={k:'r'};
+ const pull=b?E('h_pull','Pull-ups',4,'6–12',120,'Full hang at the bottom, chest to the bar. Stop 1–2 reps before failure.',r):E('h_trow','Table rows (under a sturdy table)',4,'8–15',90,'Body straight, pull your chest to the edge. Bend your knees to make it easier.',r);
+ const push=E('h_pushup','Feet-raised push-ups',4,'8–20',90,'Feet on a chair, slow 3 s down. Stop 1–2 reps before failure.',r);
+ const dips=E('h_dips','Dips on two chairs',3,'8–15',90,'Chairs against a wall. Stop if your shoulders pinch at the bottom.',r);
+ const row=d?E('h_dbrow','One-arm DB row (knee on a chair)',3,'10–15',75,'Pull to your hip, pause at the top.'):bd?E('h_brow','Band rows',3,'12–20',60,'Squeeze your shoulder blades together.',r):null;
+ const delts=d?E('h_latr','DB lateral raises',3,'12–20',60,'Light and strict. Last set: keep going with partial reps.'):bd?E('h_blat','Band lateral raises',3,'15–25',60,'Stand on the band, slow on the way down.',r):E('h_pike','Pike push-ups',3,'8–15',90,'Hips high, head between your hands.',r);
+ const tri=d?E('h_ohtri','Overhead DB triceps extension',3,'10–15',60,'One dumbbell, both hands. Deep stretch at the bottom.'):E('h_diam','Close-grip push-ups',3,'8–20',60,'Hands under your chest, elbows tucked.',r);
+ const ham=d?E('h_hammer','Heavy DB hammer curls',4,'8–12',75,'Palms facing in. No swinging.'):null;
+ const curl=d?E('h_curl','DB curls',3,'10–15',60,'Slow down, full stretch at the bottom.'):b?E('h_chin','Chin-ups (palms toward you)',3,'6–12',120,'Biceps focus: slow 3 s down.',r):E('h_utrow','Underhand table rows',3,'8–15',75,'Palms up, pull your chest to the edge.',r);
+ const rear=d?E('h_rdfly','Bent-over DB rear-delt fly',3,'12–20',60,'Light. Lead with your elbows.'):bd?E('h_pullapart','Band pull-aparts',3,'15–25',45,'Arms straight, squeeze at the back.',r):E('h_yt','Floor Y-T raises (face down)',3,'10–15',45,'Thumbs up, lift and hold 1 s.',r);
+ const squat=d?E('h_gobsq','Goblet squats (heavy DB at your chest)',4,'12–20',90,'Slow 3 s down, sit deep. '+HOMECUE):E('h_tsq','Tempo squats (3 s down, 1 s pause)',4,'15–25',75,HOMECUE,r);
+ const bss=d?E('h_bss','Bulgarian split squats (DBs, rear foot on a chair)',3,'10–15/leg',75,'Deep and slow. '+HOMECUE):E('h_bssbw','Bulgarian split squats (rear foot on a chair)',3,'12–20/leg',75,'Slow 3 s down. '+HOMECUE,r);
+ const hinge=d?E('h_dbrdl','DB Romanian deadlifts',3,'12–20',75,'Hips back, long stretch in the hamstrings, 3 s down.'):E('h_slhip','Single-leg hip thrusts (shoulders on the sofa)',3,'12–20/leg',60,'Squeeze at the top 1 s.',r);
+ const curlLeg=E('h_slide','Sliding leg curls (feet on a towel)',3,'8–15',75,'Hips up the whole time. Hamstrings, the closest thing to the machine.',r);
+ const calf=E('h_calf','Single-leg calf raises on a step',3,'12–20/leg',45,'Full stretch at the bottom, pause at the top.',r);
+ const add=E('h_cop','Copenhagen plank (top leg on a chair)',2,'20–40 s/side',60,'Groin strength. Start from your knee if it is too hard.',r);
+ if(kind==='lowA')H.push(squat,hinge,bss,curlLeg,calf);
+ else if(kind==='lowB')H.push(bss,curlLeg,hinge,squat,add);
+ else if(kind==='upA')H.push(push,pull,dips,row,delts,tri);
+ else if(kind==='upB')H.push(pull,push,delts,curl,tri,ham);
+ else if(kind==='back')H.push(b?E('h_chin','Chin-ups (palms toward you)',4,'6–12',120,'Biceps and lats: slow 3 s down.',r):E('h_utrow','Underhand table rows',4,'8–15',75,'Palms up, pull your chest to the edge.',r),row,ham,curl===H[0]?null:curl,rear);
+ else if(kind==='arms')H.push(curl,tri,ham,delts,rear);
+ return H.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i)}
+const HOMEOF={mon:'lowA',thu:'lowB',tue:'upA',fri:'upB',wed:'back',sat:'arms'};
+function buildHome(){for(const id in HOMEOF){const base=P.find(q=>q.id===id);if(!base)continue;const o={id:'h_'+id,day:base.day,t:base.t.split(' + ')[0].split(' · ')[0]+' · Home',sub:'Home version. Same muscles, built from what you have.',home:id,x:[...homeX(HOMEOF[id]),...base.x.filter(x=>x.later)]};const i=P.findIndex(q=>q.id===o.id);if(i>=0)P[i]=o;else P.push(o)}}
+buildHome();
 const K=x=>x.k||'w';
 
 let logs={},sid=null,idx=0,draft={},low=false,swaps={},view='train',ready=null;
@@ -485,17 +531,18 @@ let db=null,col=null;
 const LS='gym_logs_v1',LST='gym_state_v1';
 function lsLoad(){try{logs=JSON.parse(localStorage.getItem(LS))||{}}catch(e){logs={}}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(logs))}catch(e){}}
-function saveState(){try{localStorage.setItem(LST,JSON.stringify({date:TODAY,sid,idx,low,swaps,ready}))}catch(e){}}
+function saveState(){try{localStorage.setItem(LST,JSON.stringify({date:TODAY,sid,idx,low,swaps,ready,quick}))}catch(e){}}
 const PLAN={1:['mA','mon'],2:['mB','tue'],3:[null,'wed'],4:['mA','thu'],5:['mB','fri'],6:[null,'sat'],0:[null,null]};
 const microDone=id=>{const p=P.find(q=>q.id===id);return !!p&&p.x.every(x=>(logs[TODAY+'__'+x.id]?.sets||[]).filter(Boolean).length>=x.s)};
 function autoSid(){const [m,g]=PLAN[new Date().getDay()];if(m&&!microDone(m)&&new Date().getHours()<12&&!(g&&P.find(q=>q.id===g).x.some(x=>(logs[TODAY+'__'+x.id]?.sets||[]).some(Boolean))))return m;return g}
-function loadState(){let s={};try{s=JSON.parse(localStorage.getItem(LST))||{}}catch(e){}swaps=s.swaps||{};if(s.date===TODAY){sid=s.sid??null;idx=s.idx|0;low=!!s.low;ready=s.ready??null;if((sid==='mA'||sid==='mB')&&microDone(sid)){sid=PLAN[new Date().getDay()][1];idx=0}}else{low=false;ready=null;sid=autoSid();idx=0}}
+function loadState(){let s={};try{s=JSON.parse(localStorage.getItem(LST))||{}}catch(e){}swaps=s.swaps||{};if(s.date===TODAY){sid=s.sid??null;idx=s.idx|0;low=!!s.low;quick=!!s.quick;ready=s.ready??null;if((sid==='mA'||sid==='mB')&&microDone(sid)){sid=PLAN[new Date().getDay()][1];idx=0}}else{low=false;quick=false;ready=null;sid=autoSid();idx=0}}
 let moved=0;const skipped=()=>logs['skip__'+TODAY];
 
 const eff=x=>{const a=swaps[x.id],al=x.alt?.[a];if(a>=0&&al){const o=typeof al==='string'?{n:al,id:x.id+'~'+a}:al;return {...x,id:o.id,n:o.n,ref:undefined,base:x}}return x};
 const sess=()=>P.find(p=>p.id===sid);
 const DRAIN_SKIP=new Set(['sprint_w','sprint_s','jog']);
-const exs=()=>sess()?sess().x.filter(x=>!(low&&!isMicro()&&DRAIN_SKIP.has(x.id)&&!doneNraw(x))).map(eff):[];
+let quick=false;
+const exs=()=>{if(!sess())return [];let L=sess().x.filter(x=>!(low&&!isMicro()&&DRAIN_SKIP.has(x.id)&&!doneNraw(x)));if(quick&&!isMicro()){const g=L.filter(x=>!x.later);L=g.slice(0,3).concat(g.slice(3).filter(x=>doneNraw(x)))}return L.map(eff)};
 const nextOpen=(L,from)=>{if(L[from]?.later)for(let j=from+1;j<L.length;j++)if(doneN(L[j])<nSets(L[j]))return j;for(let j=0;j<L.length;j++)if(j!==from&&doneN(L[j])<nSets(L[j]))return j;return from<L.length&&doneN(L[from])<nSets(L[from])?from:L.length};
 const doneNraw=x=>{const e=logs[DAY+'__'+x.id];return e?.sets?.some(Boolean)?1:0};
 /* deload: every 6th week from your first session, half the sets, same weights */
@@ -657,7 +704,7 @@ function upd0(){
 /* render */
 function renderChips(){
 
- $('chips').innerHTML=P.map(p=>`<button data-s="${p.id}" aria-pressed="${p.id===sid}"><b>${p.day}</b>${esc(p.t)}</button>`).join('');
+ $('chips').innerHTML=P.filter(p=>!p.home).map(p=>`<button data-s="${p.id}" aria-pressed="${p.id===sid||'h_'+p.id===sid}"><b>${p.day}</b>${esc(p.t)}</button>`).join('');
  $('low').checked=low;$('lowmsg').hidden=!low||isMicro()||!sid;$('low').closest('label').hidden=isMicro()||!sid;
 }
 function renderHead(){
@@ -667,7 +714,7 @@ function renderHead(){
  const dl=s&&isDeload()?'<p class="note"><b>Deload week:</b> half the sets, same weights, stop 2–3 reps short of failure.</p>':'';
  let rough='';if(s&&!low&&!isMicro()&&!isDeload()&&DAY===TODAY){const f=exs().find(x=>K(x)==='w'&&doneN(x)>0);const ss=f?(logs[DAY+'__'+f.id]?.sets||[]).filter(Boolean):[];if(f&&ss.some(z=>z.r>0&&z.r<=f.lo-2)&&exs().indexOf(f)<=1)rough=`<div class="rough"><b>Rough start.</b> Your first set was well under the range. Body's telling you something. Switch to Drained mode: same weights, fewer sets, and it won't count against you.<button data-a="go-low">Switch to Drained mode</button></div>`}
  const spo=s&&low&&!isMicro()&&s.x.some(x=>DRAIN_SKIP.has(x.id))?'<p class="note">Sprints are off today. Fast running on a tired body is how hamstrings get pulled.</p>':'';
- $('shead').innerHTML=s?`<div class="shrow"><h2>${esc(s.t)}</h2>${sk?'<button id="skipbtn" class="skipbtn">Skip workout</button>':''}</div><p>${esc(s.sub)}</p>${mdone}${dl}${spo}${rough}`:'';
+ $('shead').innerHTML=s?`<div class="shrow"><h2>${esc(s.t)}</h2>${s.home&&DAY===TODAY?'<button id="backgym" class="skipbtn">Gym version</button>':sk?'<button id="skipbtn" class="skipbtn">Skip workout</button>':''}</div><p>${esc(s.sub)}</p>${quick&&!isMicro()?'<p class="note"><b>Short on time:</b> just the 3 most important exercises today. <button class="linkb" data-a="fullsess">Show all</button></p>':''}${s.home&&DAY===TODAY?'<p class="note">Home kit: '+esc([EQ.bar&&'pull-up bar',EQ.db&&'dumbbells',EQ.band&&'band'].filter(Boolean).join(', ')||'bodyweight only')+'. <button class="linkb" data-a="equip">Change</button></p>':''}${catchUp()}${mdone}${dl}${spo}${rough}`:'';
  $('lh').hidden=!s;
 }
 /* working weight = the heaviest weight you did inside the rep range last time */
@@ -1044,13 +1091,34 @@ $('sgo').addEventListener('click',()=>{ensureAudio();beep();try{navigator.vibrat
 function render(){[renderChips,renderHead,renderStage,renderList].forEach(safe);if(view==='prog'){if(!$('pdetail').hidden)safe(renderDetail);else{safe(coachNotes);safe(renderProg);safe(drawOv)}}if(view==='hist'){[renderBW,renderCal,renderHist].forEach(safe)}}
 
 /* actions */
-function modal(t,p,btns){$('mt').textContent=t;$('mp').textContent=p;$('mp').hidden=!p;$('mb').innerHTML=btns.map((b,i)=>`<button data-m="${i}" class="${b.pri?'pri':''}">${esc(b.l)}</button>`).join('');$('modal').hidden=false;$('modal').onclick=ev=>{const b=ev.target.closest('[data-m]');if(b)btns[+b.dataset.m].f();else if(ev.target.id==='modal')closeM()};$('mb').querySelector('button')?.focus()}
+function modal(t,p,btns,col){$('mb').classList.toggle('col',!!col);$('mt').textContent=t;$('mp').textContent=p;$('mp').hidden=!p;$('mb').innerHTML=btns.map((b,i)=>`<button data-m="${i}" class="${b.pri?'pri':''}">${esc(b.l)}</button>`).join('');$('modal').hidden=false;$('modal').onclick=ev=>{const b=ev.target.closest('[data-m]');if(b)btns[+b.dataset.m].f();else if(ev.target.id==='modal')closeM()};$('mb').querySelector('button')?.focus()}
 function closeM(){$('modal').hidden=true}
 function askSkip(){const s=sess();if(!s)return;
- modal(`Skip ${s.t}?`,'Feeling drained or busy? One missed session won\'t hurt. Tomorrow carries on as normal.',[{l:"No, I'll train",f:closeM},{l:'Yes, skip',pri:1,f:()=>modal("So you're telling me you're a bitch?",'',[{l:'Yes',f:doSkip},{l:'Yes',pri:1,f:doSkip}])}])}
+ modal(`Skip ${s.t}?`,'What is going on? Pick the closest one and I will adjust today.',[
+  {l:"Can't get to the gym → train at home",pri:1,f:()=>askEquip(true)},
+  {l:'Short on time → quick version',f:()=>{closeM();quick=true;idx=0;saveState();render();scrollTo(0,0)}},
+  {l:'Sore or wiped out → lighter day',f:()=>{closeM();low=true;ready='low';saveState();render();scrollTo(0,0)}},
+  {l:'Just not today',f:()=>modal("So you're telling me you're a bitch?",'',[{l:'Yes',f:doSkip},{l:'Yes',pri:1,f:doSkip}])},
+  {l:"No, I'll train",f:closeM}],1)}
+function askEquip(go){const base=(sess()?.home)||sid;
+ $('mb').classList.add('col');$('mt').textContent='What do you have at home?';$('mp').textContent='Tap everything you have. A floor and a chair are a given.';$('mp').hidden=false;
+ const it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']];
+ $('mb').innerHTML=`<div class="eqrow">${it.map(([k,l])=>`<button class="eq" data-eq="${k}" aria-pressed="${!!EQ[k]}">${l}</button>`).join('')}</div><button class="pri" data-eqgo="1">${go?'Build my home workout':'Save'}</button><button data-eqx="1">Cancel</button>`;
+ $('modal').hidden=false;$('modal').onclick=ev=>{const e=ev.target.closest('[data-eq]');if(e){const k=e.dataset.eq;EQ[k]=EQ[k]?0:1;e.setAttribute('aria-pressed',String(!!EQ[k]));return}
+  if(ev.target.closest('[data-eqx]')||ev.target.id==='modal'){closeM();return}
+  if(ev.target.closest('[data-eqgo]')){try{localStorage.setItem('gym_equip',JSON.stringify(EQ))}catch(_){}buildHome();closeM();if(HOMEOF[base]){sid='h_'+base;idx=0;quick=false;saveState()}render();scrollTo(0,0)}}}
+/* catch up: a main session you missed in the last 3 days, offered on an optional or rest day */
+function missedSession(){const [,g0]=PLAN[new Date().getDay()];if(g0&&g0!=='sat')return null;const out=[];
+ for(let back=1;back<=3;back++){const d=new Date();d.setDate(d.getDate()-back);const ds=d.toISOString().slice(0,10),g=PLAN[d.getDay()][1];if(!g||g==='sat'||g==='wed')continue;
+  const did=Object.values(logs).some(e=>e&&e.date>=ds&&(e.s===g||e.s==='h_'+g)&&e.sets?.some(Boolean));if(did)continue;
+  const sk=logs['skip__'+ds];const before=Object.values(logs).some(e=>e&&e.date<ds&&e.sets?.some(Boolean));if(!sk&&!before)continue;
+  out.push({g,ds})}return out.sort((x,y)=>(/Lower/.test(P.find(p=>p.id===y.g).t)?1:0)-(/Lower/.test(P.find(p=>p.id===x.g).t)?1:0))[0]||null}
+function catchUp(){try{if(DAY!==TODAY||!sess()&&PLAN[new Date().getDay()][1])return '';const m=missedSession();if(!m||sid===m.g||sid==='h_'+m.g)return '';if(localStorage.getItem('gym_cu_x')===TODAY)return '';
+ if(exs().some(x=>doneN(x)>0))return '';const q=P.find(p=>p.id===m.g);
+ return `<div class="cu"><i>CATCH UP</i><b>You missed ${esc(q.t)} this week</b><span>${/Lower/.test(q.t)?'Legs matter most for size and strength.':'It is the session you are behind on.'} Do it today instead${sess()?' of '+esc(sess().t):''}?</span><div><button class="cugo" data-a="cugo" data-g="${m.g}">Do ${esc(q.t)} today</button><button class="cux" data-a="cux">Not now</button></div></div>`}catch(e){return ''}}
 function doSkip(){closeM();const k='skip__'+TODAY;logs[k]={type:'skip',date:TODAY,s:sid,t:Date.now()};stopTimer();lsSave();push(k);render();scrollTo(0,0)}
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('modal').hidden)closeM()});
-$('shead').addEventListener('click',ev=>{if(ev.target.id==='skipbtn')askSkip();if(ev.target.closest('[data-a="go-low"]')){low=true;ready='low';saveState();render()}});
+$('shead').addEventListener('click',ev=>{if(ev.target.id==='skipbtn')askSkip();if(ev.target.id==='backgym'){sid=sess().home;idx=0;saveState();render();return}const a=ev.target.closest('[data-a]')?.dataset.a;if(a==='equip')askEquip(false);if(a==='fullsess'){quick=false;saveState();render()}if(a==='cux'){try{localStorage.setItem('gym_cu_x',TODAY)}catch(e){}render()}if(a==='cugo'){sid=ev.target.dataset.g;idx=0;quick=false;saveState();render();scrollTo(0,0)}if(ev.target.closest('[data-a="go-low"]')){low=true;ready='low';saveState();render()}});
 function tick(i){
  ensureAudio();
  const L=exs(),x=L[idx];if(!x)return;const k=key(x.id),kind=K(x);
