@@ -503,17 +503,17 @@ const HOMECUE='Light weight is fine: take every set to 1–2 reps before failure
 function gymTop(ids){let best=null;for(const id of ids){let e=null;try{e=lastE(id)}catch(_){}const ss=(e?.sets||[]).filter(Boolean);for(const z of ss){if(!best||(z.w||0)*(1+z.r/30)>(best.w||0)*(1+best.r/30))best={...z,id,n:e.n}}}return best}
 function myBW(){let v=0,dt='';for(const k in logs){const e=logs[k];if(e?.type==='bw'&&e.kg>0&&e.date>dt){dt=e.date;v=e.kg}}return v||80}
 const r25=v=>Math.floor(v/2.5)*2.5;
-function seedW(x,gymIds,f,why){const maxDB={light:8,medium:15,heavy:20}[EQ.dbw]||10,g=gymTop(gymIds);let w=g?Math.min(maxDB,Math.max(2.5,r25(g.w*f))):Math.min(maxDB,f>=1?maxDB:r25(maxDB*.8));const cap=g&&w<r25(g.w*f);const r=cap?x.hi:g?Math.max(x.lo,Math.min(x.hi,g.r)):Math.round((x.lo+x.hi)/2);
+function seedW(x,gymIds,f,why){const maxDB={light:8,medium:15,heavy:20}[EQ.dbw]||15,g=gymTop(gymIds);let w=g?Math.min(maxDB,Math.max(2.5,r25(g.w*f))):Math.min(maxDB,f>=1?maxDB:r25(maxDB*.8));const cap=g&&w<r25(g.w*f);const r=cap?x.hi:g?Math.max(x.lo,Math.min(x.hi,g.r)):Math.round((x.lo+x.hi)/2);
  x.ref=w;x.seed={w,r,why:g?`From the gym (${g.n||why} ${kg(g.w)} kg × ${g.r}): start with ${kg(w)} kg × ${r}.${cap?' Your dumbbells are lighter than you lift, so go for more reps and slow down.':''}`:`Start with ${kg(w)} kg × ${r}. Too easy? Slow down and add reps.`};return x}
-function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&EQ.dbw!=='medium'&&EQ.dbw!=='heavy',r={k:'r'},T=' Last 1–2 reps should be hard.';
- const pull=b?(()=>{const g=gymTop(['pullup','pullup_bw']),BW=myBW(),maxDB={light:8,medium:15,heavy:20}[EQ.dbw]||10;
+function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&EQ.dbw==='light',r={k:'r'},T=' Last 1–2 reps should be hard.';
+ const pull=b?(()=>{const g=gymTop(['pullup','pullup_bw']),BW=myBW(),maxDB={light:8,medium:15,heavy:20}[EQ.dbw]||15;
   if(g){const e1=(BW+(g.w||0))*(1+g.r/30),bwR=Math.round(30*(e1/BW-1));
    if(d&&bwR>12){const add=Math.max(0,Math.min(maxDB,r25(e1/(1+10/30)-BW))),reps=Math.min(12,Math.max(6,Math.round(30*(e1/(BW+add)-1))));const x=E('h_pullw','Pull-ups (dumbbell between your feet)',4,'6–12',150,'Full hang at the bottom.'+T,{add:1});x.ref=add;x.seed={w:add,r:reps,why:`From the gym (+${kg(g.w)} kg × ${g.r}): +${kg(add)} kg × ${reps} here. Squeeze the dumbbell between your feet.`};return x}
    const x=E('h_pull','Pull-ups',4,bwR>12?'8–20':'5–12',120,'Full hang at the bottom, chest to the bar.'+T,r);x.seed={r:Math.min(bwR,20),why:`From the gym (+${kg(g.w)} kg × ${g.r}) you should manage about ${Math.min(bwR,20)} at bodyweight.`};return x}
   return E('h_pull','Pull-ups',4,'5–12',120,'Full hang at the bottom, chest to the bar.'+T,r)})():null;
  const push=E('h_pushup','Push-ups (feet on a chair)',4,'8–20',90,'Slow 3 s down.'+T,r);{const g=gymTop(['dips']);if(g&&g.w>=10)push.seed={r:20,why:`You dip +${kg(g.w)} kg at the gym, so aim for 20. Too easy? Pause 1 s at the bottom.`}}
  const delts=d?seedW(E('h_latr','DB lateral raises',3,'12–20',60,'Light and strict.'+T),['latraise'],1,'lateral raises'):bd?E('h_blat','Band lateral raises',3,'12–20',60,'Stand on the band, slow on the way down.'+T,r):E('h_pike','Pike push-ups',3,'6–15',90,'Hips high, head between your hands.'+T,r);
- const diam=E('h_diam','Diamond push-ups',3,'6–20',60,'Hands together under your chest, elbows tucked.'+T,r),pike=E('h_pike','Pike push-ups',3,'6–15',90,'Hips high, head between your hands.'+T,r),dips=E('h_dips','Dips on a chair',3,'8–20',75,'Hands on the edge of a chair behind you, legs out.'+T,r);
+ const diam=E('h_diam','Diamond push-ups',3,'6–20',60,'Hands together under your chest, elbows tucked.'+T,r),pike=E('h_pike','Pike push-ups',3,'6–15',90,'Hips high, head between your hands.'+T,r),dips=E('h_dips','Dips on a chair',3,'8–20',75,'Hands on the edge of a chair behind you, legs out.'+T,r),pseudo=E('h_pseudo','Pseudo planche push-ups',3,'5–12',90,'Fingers pointing back toward your feet, lean your shoulders forward past your hands. More lean = harder. Wrists sore? Use fists, or start on your knees.'+T,r);
  const tri=d?seedW(E('h_ohtri','Overhead DB triceps extension',3,'10–15',60,'Deep stretch at the bottom.'+T),[],.8,''):diam;
  const bis=d?seedW(E('h_hammer','DB hammer curls',3,'8–15',60,'No swinging.'+T),['hammer'],1,'hammer curls'):bd?E('h_bcurl','Band curls',3,'12–20',60,'Stand on the band, squeeze at the top.'+T,r):b?E('h_chin','Chin-ups (palms toward you)',3,'5–12',120,'Slow 3 s down.'+T,r):null;
  const row=d?seedW(E('h_dbrow','One-arm DB row',3,'10–15',75,'Knee on a chair, pull to your hip.'+T),['cablerow','hirow'],.45,'rows'):bd?E('h_brow','Band rows',3,'12–20',60,'Squeeze your shoulder blades.'+T,r):null;
@@ -523,11 +523,11 @@ function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&EQ.dbw!=='medium'
  const hinge=d?(lite?seedW(E('h_sldl','Single-leg DB Romanian deadlifts',3,'8–12/leg',75,'Hips back, long stretch.'+T),[],1,''):seedW(E('h_dbrdl','DB Romanian deadlifts (one DB each hand)',3,'10–15',75,'Hips back, 3 s down.'+T),['rdl'],1,'RDL')):E('h_glute','Single-leg glute bridges',3,'10–20/leg',60,'Lying on the floor, squeeze 1 s at the top.'+T,r);
  const calf=E('h_calf','Single-leg calf raises',3,'12–20/leg',45,'Hold a wall, slow, full range.'+T,r);
  const kit=b||d||bd,noPull=!b&&!d&&!bd;
- const upNo=[push,pike,dips,diam];
+ const upNo=[push,pseudo,dips,pike];
  const L={lowA:[squat,hinge,bss,calf],lowB:[bss,hinge,squat,calf],
   upA:kit?[push,pull||row,delts,tri]:upNo,upB:kit?[pull||row,push,delts,bis||tri]:upNo,
   back:noPull?upNo:[b?E('h_chin','Chin-ups (palms toward you)',4,'5–12',120,'Slow 3 s down.'+T,r):row,row&&b?row:null,bis,rear],
-  arms:kit?[bis,tri,delts,push]:[diam,dips,pike,push]}[kind]||[];
+  arms:kit?[bis,tri,delts,push]:[diam,dips,pseudo,pike]}[kind]||[];
  return L.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i)}
 const HOMEOF={mon:'lowA',thu:'lowB',tue:'upA',fri:'upB',wed:'back',sat:'arms'};
 function buildHome(){homeReady=true;for(const id in HOMEOF){const base=P.find(q=>q.id===id);if(!base)continue;const o={id:'h_'+id,day:base.day,t:base.t.split(' + ')[0].split(' · ')[0]+' · Home',sub:(!EQ.bar&&!EQ.db&&!EQ.band?(/^low/.test(HOMEOF[id])?'Floor and a chair only. Slow reps, last 1–2 should be hard.':'Floor and a chair only: push-ups and dips. Nothing to pull with, so back and biceps wait for the gym.'):'Home version. Same muscles, built from what you have.'),home:id,x:[...homeX(HOMEOF[id]),...base.x.filter(x=>x.later)]};const i=P.findIndex(q=>q.id===o.id);if(i>=0)P[i]=o;else P.push(o)}}
@@ -1110,8 +1110,8 @@ function askSkip(){const s=sess();if(!s)return;
   {l:"No, I'll train",f:closeM}],1)}
 function askEquip(go){const base=(sess()?.home)||sid;
  $('mb').classList.add('col');$('mt').textContent='What do you have at home?';$('mp').textContent='Tap what you have. No kit? Just tap Build: bodyweight works too.';$('mp').hidden=false;
- const it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']],W=[['light','Light (under 10 kg)'],['medium','10–15 kg'],['heavy','17.5 kg +'],['unsure','Not sure']];
- const draw=()=>{$('mb').innerHTML=`<div class="eqrow">${it.map(([k,l])=>`<button class="eq" data-eq="${k}" aria-pressed="${!!EQ[k]}">${l}</button>`).join('')}</div>${EQ.db?`<p class="eqq">How heavy is your heaviest dumbbell?</p><div class="eqrow">${W.map(([k,l])=>`<button class="eq sm" data-dbw="${k}" aria-pressed="${(EQ.dbw||'unsure')===k}">${l}</button>`).join('')}</div>`:''}<button class="pri" data-eqgo="1">${go?'Build my home workout':'Save'}</button><button data-eqx="1">Cancel</button>`};draw();
+ const it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']],W=[['light','Light (under 10 kg)'],['medium','10–15 kg'],['heavy','17.5 kg +']];
+ const draw=()=>{$('mb').innerHTML=`<div class="eqrow">${it.map(([k,l])=>`<button class="eq" data-eq="${k}" aria-pressed="${!!EQ[k]}">${l}</button>`).join('')}</div>${EQ.db?`<p class="eqq">How heavy is your heaviest dumbbell?</p><div class="eqrow">${W.map(([k,l])=>`<button class="eq sm" data-dbw="${k}" aria-pressed="${(EQ.dbw||'medium')===k}">${l}</button>`).join('')}</div>`:''}<button class="pri" data-eqgo="1">${go?'Build my home workout':'Save'}</button><button data-eqx="1">Cancel</button>`};draw();
  $('modal').hidden=false;$('modal').onclick=ev=>{const e=ev.target.closest('[data-eq]');if(e){const k=e.dataset.eq;EQ[k]=EQ[k]?0:1;draw();return}const w=ev.target.closest('[data-dbw]');if(w){EQ.dbw=w.dataset.dbw;draw();return}
   if(ev.target.closest('[data-eqx]')||ev.target.id==='modal'){closeM();return}
   if(ev.target.closest('[data-eqgo]')){try{localStorage.setItem('gym_equip',JSON.stringify(EQ))}catch(_){}buildHome();closeM();if(HOMEOF[base]){sid='h_'+base;idx=0;quick=false;saveState()}render();scrollTo(0,0)}}}
