@@ -172,6 +172,8 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 #modal .btns .eqrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 #modal .btns .eqrow .eq{flex:1 1 auto;min-height:48px;border-radius:999px;text-align:center;font-size:15px;color:var(--ink)}
 #modal .btns .eqrow .eq[aria-pressed=true]{background:#121316;border-color:#121316;color:#fff}
+#modal .btns .eqrow .eq.sm{min-height:40px;font-size:14px;font-weight:500}
+#modal .eqq{margin:4px 0 6px;font-size:14px;color:var(--ink);text-align:left}
 .shead p{margin:4px 0 0;color:var(--mute)}
 .lnote{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 10px}
 .lhint{font-size:14px;color:var(--mute);margin:-4px 0 8px}
@@ -498,29 +500,20 @@ E('taps','Plank Shoulder Taps',3,'10/side',30,'Anti-rotation core stability.',{k
 /* home versions: same goal, built from what you have at home */
 let EQ={bar:0,db:0,band:0};try{EQ={...EQ,...JSON.parse(localStorage.getItem('gym_equip')||'{}')}}catch(e){}
 const HOMECUE='Light weight is fine: take every set to 1–2 reps before failure, that is what makes it work.';
-function homeX(kind){const H=[],b=EQ.bar,d=EQ.db,bd=EQ.band,r={k:'r'};
- const pull=b?E('h_pull','Pull-ups',4,'6–12',120,'Full hang at the bottom, chest to the bar. Stop 1–2 reps before failure.',r):E('h_trow','Table rows (under a sturdy table)',4,'8–15',90,'Body straight, pull your chest to the edge. Bend your knees to make it easier.',r);
- const push=E('h_pushup','Feet-raised push-ups',4,'8–20',90,'Feet on a chair, slow 3 s down. Stop 1–2 reps before failure.',r);
- const dips=E('h_dips','Dips on two chairs',3,'8–15',90,'Chairs against a wall. Stop if your shoulders pinch at the bottom.',r);
- const row=d?E('h_dbrow','One-arm DB row (knee on a chair)',3,'10–15',75,'Pull to your hip, pause at the top.'):bd?E('h_brow','Band rows',3,'12–20',60,'Squeeze your shoulder blades together.',r):null;
- const delts=d?E('h_latr','DB lateral raises',3,'12–20',60,'Light and strict. Last set: keep going with partial reps.'):bd?E('h_blat','Band lateral raises',3,'15–25',60,'Stand on the band, slow on the way down.',r):E('h_pike','Pike push-ups',3,'8–15',90,'Hips high, head between your hands.',r);
- const tri=d?E('h_ohtri','Overhead DB triceps extension',3,'10–15',60,'One dumbbell, both hands. Deep stretch at the bottom.'):E('h_diam','Close-grip push-ups',3,'8–20',60,'Hands under your chest, elbows tucked.',r);
- const ham=d?E('h_hammer','Heavy DB hammer curls',4,'8–12',75,'Palms facing in. No swinging.'):null;
- const curl=d?E('h_curl','DB curls',3,'10–15',60,'Slow down, full stretch at the bottom.'):b?E('h_chin','Chin-ups (palms toward you)',3,'6–12',120,'Biceps focus: slow 3 s down.',r):E('h_utrow','Underhand table rows',3,'8–15',75,'Palms up, pull your chest to the edge.',r);
- const rear=d?E('h_rdfly','Bent-over DB rear-delt fly',3,'12–20',60,'Light. Lead with your elbows.'):bd?E('h_pullapart','Band pull-aparts',3,'15–25',45,'Arms straight, squeeze at the back.',r):E('h_yt','Floor Y-T raises (face down)',3,'10–15',45,'Thumbs up, lift and hold 1 s.',r);
- const squat=d?E('h_gobsq','Goblet squats (heavy DB at your chest)',4,'12–20',90,'Slow 3 s down, sit deep. '+HOMECUE):E('h_tsq','Tempo squats (3 s down, 1 s pause)',4,'15–25',75,HOMECUE,r);
- const bss=d?E('h_bss','Bulgarian split squats (DBs, rear foot on a chair)',3,'10–15/leg',75,'Deep and slow. '+HOMECUE):E('h_bssbw','Bulgarian split squats (rear foot on a chair)',3,'12–20/leg',75,'Slow 3 s down. '+HOMECUE,r);
- const hinge=d?E('h_dbrdl','DB Romanian deadlifts',3,'12–20',75,'Hips back, long stretch in the hamstrings, 3 s down.'):E('h_slhip','Single-leg hip thrusts (shoulders on the sofa)',3,'12–20/leg',60,'Squeeze at the top 1 s.',r);
- const curlLeg=E('h_slide','Sliding leg curls (feet on a towel)',3,'8–15',75,'Hips up the whole time. Hamstrings, the closest thing to the machine.',r);
- const calf=E('h_calf','Single-leg calf raises on a step',3,'12–20/leg',45,'Full stretch at the bottom, pause at the top.',r);
- const add=E('h_cop','Copenhagen plank (top leg on a chair)',2,'20–40 s/side',60,'Groin strength. Start from your knee if it is too hard.',r);
- if(kind==='lowA')H.push(squat,hinge,bss,curlLeg,calf);
- else if(kind==='lowB')H.push(bss,curlLeg,hinge,squat,add);
- else if(kind==='upA')H.push(push,pull,dips,row,delts,tri);
- else if(kind==='upB')H.push(pull,push,delts,curl,tri,ham);
- else if(kind==='back')H.push(b?E('h_chin','Chin-ups (palms toward you)',4,'6–12',120,'Biceps and lats: slow 3 s down.',r):E('h_utrow','Underhand table rows',4,'8–15',75,'Palms up, pull your chest to the edge.',r),row,ham,curl===H[0]?null:curl,rear);
- else if(kind==='arms')H.push(curl,tri,ham,delts,rear);
- return H.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i)}
+function homeX(kind){const b=EQ.bar,d=EQ.db,bd=EQ.band,lite=d&&EQ.dbw!=='medium'&&EQ.dbw!=='heavy',r={k:'r'},T=' Last 1–2 reps should be hard.';
+ const pull=b?E('h_pull','Pull-ups',4,'5–12',120,'Full hang at the bottom, chest to the bar.'+T,r):E('h_trow','Table rows (under a sturdy table)',4,'8–15',90,'Body straight, pull your chest to the edge.'+T,r);
+ const push=E('h_pushup','Push-ups (feet on a chair)',4,'8–20',90,'Slow 3 s down.'+T,r);
+ const delts=d?E('h_latr','DB lateral raises',3,'12–20',60,'Light and strict.'+T):bd?E('h_blat','Band lateral raises',3,'12–20',60,'Stand on the band, slow on the way down.'+T,r):E('h_pike','Pike push-ups',3,'6–15',90,'Hips high, head between your hands.'+T,r);
+ const tri=d?E('h_ohtri','Overhead DB triceps extension',3,'10–15',60,'Deep stretch at the bottom.'+T):E('h_diam','Close-grip push-ups',3,'8–20',60,'Hands under your chest, elbows tucked.'+T,r);
+ const bis=d?E('h_hammer','DB hammer curls',3,'8–15',60,'No swinging.'+T):bd?E('h_bcurl','Band curls',3,'12–20',60,'Stand on the band, squeeze at the top.'+T,r):b?E('h_chin','Chin-ups (palms toward you)',3,'5–12',120,'Slow 3 s down.'+T,r):E('h_utrow','Underhand table rows',3,'8–15',75,'Palms up.'+T,r);
+ const row=d?E('h_dbrow','One-arm DB row',3,'10–15',75,'Knee on a chair, pull to your hip.'+T):bd?E('h_brow','Band rows',3,'12–20',60,'Squeeze your shoulder blades.'+T,r):null;
+ const rear=d?E('h_rdfly','DB rear-delt fly (bent over)',3,'12–20',60,'Light, lead with your elbows.'+T):bd?E('h_pullapart','Band pull-aparts',3,'15–25',45,'Arms straight.'+T,r):null;
+ const squat=d&&!lite?E('h_gobsq','Goblet squats',4,'10–20',90,'Heaviest dumbbell at your chest, 3 s down.'+T):E('h_tsq','Squats, 3 s down',4,'15–25',75,'Pause 1 s at the bottom.'+T,r);
+ const bss=d?E('h_bss','Bulgarian split squats with DBs',3,'8–15/leg',75,'Rear foot on a chair, deep and slow.'+T):E('h_bssbw','Bulgarian split squats',3,'10–20/leg',75,'Rear foot on a chair, 3 s down.'+T,r);
+ const hinge=d?(lite?E('h_sldl','Single-leg DB Romanian deadlifts',3,'8–12/leg',75,'Hips back, long stretch.'+T):E('h_dbrdl','DB Romanian deadlifts',3,'10–15',75,'Hips back, 3 s down.'+T)):E('h_slhip','Single-leg hip thrusts',3,'10–20/leg',60,'Shoulders on the sofa, squeeze 1 s at the top.'+T,r);
+ const calf=E('h_calf','Single-leg calf raises on a step',3,'12–20/leg',45,'Full stretch at the bottom.'+T,r);
+ const L={lowA:[squat,hinge,bss,calf],lowB:[bss,hinge,squat,calf],upA:[push,pull,delts,tri],upB:[pull,push,delts,bis],back:[b?E('h_chin','Chin-ups (palms toward you)',4,'5–12',120,'Slow 3 s down.'+T,r):pull,row,bis,rear],arms:[bis,tri,delts,push]}[kind]||[];
+ return L.filter(Boolean).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i)}
 const HOMEOF={mon:'lowA',thu:'lowB',tue:'upA',fri:'upB',wed:'back',sat:'arms'};
 function buildHome(){for(const id in HOMEOF){const base=P.find(q=>q.id===id);if(!base)continue;const o={id:'h_'+id,day:base.day,t:base.t.split(' + ')[0].split(' · ')[0]+' · Home',sub:'Home version. Same muscles, built from what you have.',home:id,x:[...homeX(HOMEOF[id]),...base.x.filter(x=>x.later)]};const i=P.findIndex(q=>q.id===o.id);if(i>=0)P[i]=o;else P.push(o)}}
 buildHome();
@@ -1097,14 +1090,13 @@ function askSkip(){const s=sess();if(!s)return;
  modal(`Skip ${s.t}?`,'What is going on? Pick the closest one and I will adjust today.',[
   {l:"Can't get to the gym → train at home",pri:1,f:()=>askEquip(true)},
   {l:'Short on time → quick version',f:()=>{closeM();quick=true;idx=0;saveState();render();scrollTo(0,0)}},
-  {l:'Sore or wiped out → lighter day',f:()=>{closeM();low=true;ready='low';saveState();render();scrollTo(0,0)}},
   {l:'Just not today',f:()=>modal("So you're telling me you're a bitch?",'',[{l:'Yes',f:doSkip},{l:'Yes',pri:1,f:doSkip}])},
   {l:"No, I'll train",f:closeM}],1)}
 function askEquip(go){const base=(sess()?.home)||sid;
- $('mb').classList.add('col');$('mt').textContent='What do you have at home?';$('mp').textContent='Tap everything you have. A floor and a chair are a given.';$('mp').hidden=false;
- const it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']];
- $('mb').innerHTML=`<div class="eqrow">${it.map(([k,l])=>`<button class="eq" data-eq="${k}" aria-pressed="${!!EQ[k]}">${l}</button>`).join('')}</div><button class="pri" data-eqgo="1">${go?'Build my home workout':'Save'}</button><button data-eqx="1">Cancel</button>`;
- $('modal').hidden=false;$('modal').onclick=ev=>{const e=ev.target.closest('[data-eq]');if(e){const k=e.dataset.eq;EQ[k]=EQ[k]?0:1;e.setAttribute('aria-pressed',String(!!EQ[k]));return}
+ $('mb').classList.add('col');$('mt').textContent='What do you have at home?';$('mp').textContent='Tap what you have. No kit? Just tap Build: bodyweight works too.';$('mp').hidden=false;
+ const it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']],W=[['light','Light (under 10 kg)'],['medium','10–15 kg'],['heavy','17.5 kg +'],['unsure','Not sure']];
+ const draw=()=>{$('mb').innerHTML=`<div class="eqrow">${it.map(([k,l])=>`<button class="eq" data-eq="${k}" aria-pressed="${!!EQ[k]}">${l}</button>`).join('')}</div>${EQ.db?`<p class="eqq">How heavy is your heaviest dumbbell?</p><div class="eqrow">${W.map(([k,l])=>`<button class="eq sm" data-dbw="${k}" aria-pressed="${(EQ.dbw||'unsure')===k}">${l}</button>`).join('')}</div>`:''}<button class="pri" data-eqgo="1">${go?'Build my home workout':'Save'}</button><button data-eqx="1">Cancel</button>`};draw();
+ $('modal').hidden=false;$('modal').onclick=ev=>{const e=ev.target.closest('[data-eq]');if(e){const k=e.dataset.eq;EQ[k]=EQ[k]?0:1;draw();return}const w=ev.target.closest('[data-dbw]');if(w){EQ.dbw=w.dataset.dbw;draw();return}
   if(ev.target.closest('[data-eqx]')||ev.target.id==='modal'){closeM();return}
   if(ev.target.closest('[data-eqgo]')){try{localStorage.setItem('gym_equip',JSON.stringify(EQ))}catch(_){}buildHome();closeM();if(HOMEOF[base]){sid='h_'+base;idx=0;quick=false;saveState()}render();scrollTo(0,0)}}}
 /* catch up: a main session you missed in the last 3 days, offered on an optional or rest day */
