@@ -251,6 +251,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .set .go{height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
 .tick{height:52px;border-radius:12px;border:2px solid var(--ink);background:none;font-size:24px;font-weight:700}
 .set.done{background:var(--soft)}
+.set.skp .clab{color:var(--mute);font-weight:500}.set.skp .tick{font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--mute)}
 .set.done .tick{background:var(--acc);border-color:var(--acc);color:#fff}
 .set.done input{border-color:transparent;background:transparent}
 .nav2{display:flex;gap:8px;margin-top:16px}
@@ -554,7 +555,7 @@ function lsLoad(){try{logs=JSON.parse(localStorage.getItem(LS))||{}}catch(e){log
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(logs))}catch(e){}}
 function saveState(){try{localStorage.setItem(LST,JSON.stringify({date:TODAY,sid,idx,low,swaps,ready,quick}))}catch(e){}}
 const PLAN={1:['mA','mon'],2:['mB','tue'],3:[null,'wed'],4:['mA','thu'],5:['mB','fri'],6:[null,'sat'],0:[null,null]};
-const microDone=id=>{const p=P.find(q=>q.id===id);return !!p&&p.x.every(x=>(logs[TODAY+'__'+x.id]?.sets||[]).filter(Boolean).length>=x.s)};
+const microDone=id=>{const p=P.find(q=>q.id===id);return !!p&&p.x.every(x=>{const e=logs[TODAY+'__'+x.id];return (e?.sets||[]).filter(Boolean).length+skN(e)>=x.s})};
 function autoSid(){const [m,g]=PLAN[new Date().getDay()];if(m&&!microDone(m)&&new Date().getHours()<12&&!(g&&P.find(q=>q.id===g).x.some(x=>(logs[TODAY+'__'+x.id]?.sets||[]).some(Boolean))))return m;return g}
 function loadState(){let s={};try{s=JSON.parse(localStorage.getItem(LST))||{}}catch(e){}swaps=s.swaps||{};if(s.date===TODAY){sid=s.sid??null;idx=s.idx|0;low=!!s.low;quick=!!s.quick;ready=s.ready??null;if((sid==='mA'||sid==='mB')&&microDone(sid)){sid=PLAN[new Date().getDay()][1];idx=0}}else{low=false;quick=false;ready=null;sid=autoSid();idx=0}}
 let moved=0;const skipped=()=>logs['skip__'+TODAY];
@@ -576,7 +577,9 @@ const nSets=x=>isMicro()?x.s:isDeload()?Math.max(1,Math.ceil(x.s/2)):low&&x.s>1?
 const key=id=>DAY+'__'+id;
 const todayE=x=>logs[key(x.id)];
 const runSkipped=()=>!!logs['skiprun__'+TODAY];
-const doneN=x=>{if(x.later&&runSkipped())return nSets(x);const e=todayE(x);return e?.sets?Math.min(e.sets.filter(Boolean).length,nSets(x)):0};
+const skN=e=>(e?.sk||[]).filter(i=>!e.sets?.[i]).length;
+const doneN=x=>{if(x.later&&runSkipped())return nSets(x);const e=todayE(x);return e?Math.min((e.sets||[]).filter(Boolean).length+skN(e),nSets(x)):0};
+const realN=x=>{const e=todayE(x);return Math.min((e?.sets||[]).filter(Boolean).length,nSets(x))};
 function lastE(id){let b=null,c=null;for(const k in logs){const e=logs[k];if(!(e&&e.ex===id&&e.date<DAY&&e.sets?.some(Boolean)))continue;if(!b||e.date>b.date)b=e;if(!e.easy&&(!c||e.date>c.date))c=e}return c||b}
 const setTxt=s=>s.w!=null?(s.w>0?kg(s.w)+'×'+s.r:'BW×'+s.r):(s.r===1&&s.t?'done':s.r+' reps');
 
@@ -834,7 +837,7 @@ function renderStage(){
  const L=exs();
  if(idx>=L.length){
   if(isMicro()){const g=PLAN[new Date().getDay()][1],gp=P.find(q=>q.id===g);st.innerHTML=`<div class="card fin"><h2>Micro done ✓</h2><p>${gp?`Later today: <b>${esc(gp.t)}</b>. Open the app when you get to the gym and it'll be ready.`:'Nice work. Enjoy the rest of your day.'}</p>${gp?`<div class="nav2"><button class="pri" data-a="to-gym">Go to ${esc(gp.t)}</button></div>`:''}</div>`;return}
-  let sets=0;L.forEach(x=>sets+=x.later&&runSkipped()?0:doneN(x));const sm=summary(L);
+  let sets=0;L.forEach(x=>sets+=x.later&&runSkipped()?0:realN(x));const sm=summary(L);
   st.innerHTML=`<div class="card fin"><div class="big">${sets} sets</div><h2>Session done</h2>${sm}<p>Eat now: a proper meal plus your shake. Late session? Get carbs, protein and electrolytes in before bed.</p><div class="nav2"><button data-a="prev">← Back</button></div></div>`;return}
  const firstHeavy=L.findIndex(y=>y.wu==='full');const heavyNote=firstHeavy>=0&&idx>firstHeavy&&doneN(L[firstHeavy])<nSets(L[firstHeavy])&&DAY===TODAY?`<p class="lnote"><b>${esc(L[firstHeavy].n)}</b> is still to do. Fine to swap the order. Big lifts go best when you're fresh, so do it as soon as it frees up.</p>`:'';
  const x=L[idx],n=nSets(x),e=todayE(x),last=lastE(x.id),ls=last?.sets?.filter(Boolean)||[],k=K(x);
@@ -848,6 +851,7 @@ function renderStage(){
   const w=s?s.w:(dr?.w??(dropW!=null?kg(dropW):pg?kg(pg.w):(lp?.w??x.ref??(x.add?0:'')))),r=s?s.r:(dr?.r??(dropW!=null?dropR:pg?pg.reps[i]:(lp?.r??x.seed?.r??x.lo)));
   const cls='set'+(s?' done':'')+(k!=='w'?' t2':'');
   const tk=`<button class="tick" data-i="${i}" aria-label="${s?'Undo':'Log'} set ${i+1}">✓</button>`;
+  if(!s&&(e?.sk||[]).includes(i)){rows+=`<div class="set t2 skp"><span class="sn">${i+1}</span><span class="clab">Skipped</span><button class="tick" data-i="${i}" aria-label="Undo skipped set ${i+1}">Undo</button></div>`;continue}
   if(k==='c')rows+=`<div class="${cls}"><span class="sn">${i+1}</span><span class="clab">${esc(x.lab||`Sprint ${i+1} · ${x.dist||''}`)}</span>${tk}</div>`;
   else if(k==='t'&&x.clock){const d=x.dur;rows+=`<div class="clock"><span id="biglab">Ready when you are</span><b id="bigclock">${mmss(d)}</b><button class="go big" data-dur="${d}">Start · 10 s to get ready</button></div><div class="${cls}"><span class="sn">${i+1}</span><span class="clab">${s?'Done':'Tick when finished'}</span>${tk}</div>`}
   else if(k==='t')rows+=`<div class="${cls}"><span class="sn">${i+1}</span><button class="go" data-dur="${x.dur}">Start ${mmss(x.dur)} (10 s to get ready)</button>${tk}</div>`;
@@ -860,9 +864,9 @@ function renderStage(){
  const platesTxt=W=>{let side=(W-20)/2,left=side;const ps=[];for(const p of [20,15,10,5,2.5])while(left>=p-1e-9){ps.push(p);left-=p}return (left>1e-9?'Closest: ':'')+'Each side '+kg(side-left)+' kg'+(ps.length?' = '+ps.map(kg).join(' + '):'')+' · bar 20 kg'};
  const goal=pg?`${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`:(x.seed&&!ls.length?(x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`Bodyweight × ${n} × ${x.seed.r}`):'');
  const nxt=pg?(x.add?'+':'')+kg(pg.w+(x.step||2.5))+' kg':'',stretch=pg&&pg.min!=null?`Hit it on every set → ${nxt} next time`+(pg.min<pg.r?` · minimum ${pg.min}`:''):'';
- const tag=miss&&(e.sets.filter(Boolean).length<n)?`Set fell short: rest drop to ${dropW>0?(x.add?'+':'')+kg(dropW)+' kg':'bodyweight'} × ${dropR}`:(pg?.tag||'');
+ const tag=miss&&(doneN(x)<n)?`Set fell short: rest drop to ${dropW>0?(x.add?'+':'')+kg(dropW)+' kg':'bodyweight'} × ${dropR}`:(pg?.tag||'');
  const restTxt=x.rest?`rest ${mmss(x.rest)}`:(k==='t'?'timed':'no rest, go straight on');
- const hint=miss&&(e.sets.filter(Boolean).length<n)?`That set fell under ${x.lo} reps, so the rest drop to ${dropW>0?(x.add?'+':'')+kg(dropW)+' kg':'bodyweight'}. Aim for ${dropR}+.`:hintFor(x,last);
+ const hint=miss&&(doneN(x)<n)?`That set fell under ${x.lo} reps, so the rest drop to ${dropW>0?(x.add?'+':'')+kg(dropW)+' kg':'bodyweight'}. Aim for ${dropR}+.`:hintFor(x,last);
  let wuh='';
  if(x.wu&&pg&&K(x)==='w'&&doneN(x)===0){
   const W=pg.w,ws=wuSets(x,W),st0=wu[x.id];
@@ -881,7 +885,7 @@ function renderStage(){
 }
 function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(!ls.length&&x.seed)return x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`${n} × ${x.seed.r}`;if(K(x)==='r')return `${n} × ${ls.length?Math.max(...ls.map(s=>s.r)):x.r}`;const pg=prog(x,ls);if(pg)return `${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
 function renderList(){
- $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+d+'/'+n}</span></button></li>`}).join('');
+ $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+realN(x)+'/'+n}</span></button></li>`}).join('');
 }
 const NOSTAT=new Set(['rope_j','jog','sprint_w','sprint_s','run','dynwu']);
 function renderProg(){
@@ -1152,25 +1156,33 @@ function tick(i){
  ensureAudio();
  const L=exs(),x=L[idx];if(!x)return;const k=key(x.id),kind=K(x);
  const e=logs[k]?{...logs[k],sets:[...(logs[k].sets||[])]}:{date:DAY,s:sid,ex:x.id,n:x.n,sets:[]};
+ e.sk=(e.sk||[]).filter(j=>!e.sets[j]);
  if(e.sets[i]){e.sets[i]=null}
+ else if(e.sk.includes(i))e.sk=e.sk.filter(j=>j!==i);
+ else if((kind==='w'||kind==='r')&&num($('r'+i)?.value)===0){
+  e.sk.push(i);logs[k]=e;if(draft[x.id])delete draft[x.id][i];
+  if(doneN(x)>=nSets(x)){idx=nextOpen(L,idx);saveState();var adv=1}
+  if(tEnd>Date.now()){if(idx>=L.length)stopTimer();else{tLab=adv?'Rest · next: '+L[idx].n:'Rest · then set '+(doneN(x)+1);upd()}}
+ }
  else{
   let set;
   if(kind==='t'||kind==='c')set={r:1,t:1};
   else{const r=num($('r'+i)?.value);if(!(r>0)){$('r'+i)?.focus();return}
    set={r};if(kind==='w'){const w=num($('w'+i)?.value);set.w=isNaN(w)?0:w}}
   e.sets[i]=set;
-  const n=nSets(x),all=e.sets.slice(0,n).filter(Boolean).length>=n;
+  const n=nSets(x);logs[k]=e;const all=doneN(x)>=n;
   const tk=k+':'+i,same=tFor===tk&&tEnd>Date.now();
   logs[k]=e;const nx=all?nextOpen(L,idx):idx;
   const lastOne=all&&(!L[nx]||(L[nx].later&&!x.later));if(lastOne&&tEnd)stopTimer();
-  if(x.rest>0&&!same&&!lastOne){tFor=tk;startTimer(x.rest,all?(L[nx]?'Rest · next: '+L[nx].n:'Rest · last set done'):'Rest · then set '+(e.sets.slice(0,n).filter(Boolean).length+1))}
+  if(x.rest>0&&!same&&!lastOne){tFor=tk;startTimer(x.rest,all?(L[nx]?'Rest · next: '+L[nx].n:'Rest · last set done'):'Rest · then set '+(doneN(x)+1))}
   if(all){idx=nx;saveState();var adv=1;
    if(isMicro()&&idx>=L.length){const g=PLAN[new Date().getDay()][1];if(g){logs[k]=e;sid=g;const G=exs();idx=Math.max(0,G.findIndex(y=>doneN(y)<nSets(y)));saveState();var swapped=1}}}
   if(draft[x.id])delete draft[x.id][i];
  }
  while(e.sets.length&&!e.sets[e.sets.length-1])e.sets.pop();
  e.t=Date.now();e.n=x.n;delete e.deleted;if(low||isDeload())e.easy=1;else delete e.easy;
- if(e.sets.length)logs[k]=e;else delete logs[k];
+ if(!e.sk?.length)delete e.sk;
+ if(e.sets.length||e.sk)logs[k]=e;else delete logs[k];
  lsSave();push(k);render();
  if(typeof swapped!=='undefined'&&swapped){scrollTo(0,0);return}
  requestAnimationFrame(()=>{if(typeof adv!=='undefined'&&adv)return $('stage').scrollIntoView({block:'start',behavior:'smooth'});const nx=document.querySelector('.set:not(.done)')||document.querySelector('.ex h2');if(!nx)return;const r=nx.getBoundingClientRect(),tb=$('timer').hidden?innerHeight:$('timer').getBoundingClientRect().top;if(r.bottom>tb-12||r.top<0)nx.scrollIntoView({block:'center',behavior:'smooth'})});
