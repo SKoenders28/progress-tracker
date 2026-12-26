@@ -250,7 +250,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .set .clab{font-weight:600;align-self:center}
 .set .go{height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
 .tick{height:52px;border-radius:12px;border:2px solid var(--ink);background:none;font-size:24px;font-weight:700}
-.set.done{background:var(--soft)}
+.set.done{background:var(--soft)}.set.done label{pointer-events:none}
 .set.skp .clab{color:var(--mute);font-weight:500}.set.skp .tick{font-size:13px;font-weight:600;border:1px solid var(--line);color:var(--mute)}
 .set.done .tick{background:var(--acc);border-color:var(--acc);color:#fff}
 .set.done input{border-color:transparent;background:transparent}
@@ -855,8 +855,8 @@ function renderStage(){
   if(k==='c')rows+=`<div class="${cls}"><span class="sn">${i+1}</span><span class="clab">${esc(x.lab||`Sprint ${i+1} · ${x.dist||''}`)}</span>${tk}</div>`;
   else if(k==='t'&&x.clock){const d=x.dur;rows+=`<div class="clock"><span id="biglab">Ready when you are</span><b id="bigclock">${mmss(d)}</b><button class="go big" data-dur="${d}">Start · 10 s to get ready</button></div><div class="${cls}"><span class="sn">${i+1}</span><span class="clab">${s?'Done':'Tick when finished'}</span>${tk}</div>`}
   else if(k==='t')rows+=`<div class="${cls}"><span class="sn">${i+1}</span><button class="go" data-dur="${x.dur}">Start ${mmss(x.dur)} (10 s to get ready)</button>${tk}</div>`;
-  else if(k==='r')rows+=`<div class="${cls}"><span class="sn">${i+1}</span><label>reps<input id="r${i}" data-i="${i}" data-f="r" inputmode="numeric" value="${esc(r)}"></label>${tk}</div>`;
-  else rows+=`<div class="${cls}"><span class="sn">${i+1}</span><label>${unit}<input id="w${i}" data-i="${i}" data-f="w" inputmode="decimal" value="${esc(w)}"></label><label>reps<input id="r${i}" data-i="${i}" data-f="r" inputmode="numeric" value="${esc(r)}"></label>${tk}</div>`;
+  else if(k==='r')rows+=`<div class="${cls}"><span class="sn">${i+1}</span><label>reps<input id="r${i}" data-i="${i}" data-f="r" inputmode="numeric" value="${esc(r)}"${s?' readonly tabindex="-1"':''}></label>${tk}</div>`;
+  else rows+=`<div class="${cls}"><span class="sn">${i+1}</span><label>${unit}<input id="w${i}" data-i="${i}" data-f="w" inputmode="decimal" value="${esc(w)}"${s?' readonly tabindex="-1"':''}></label><label>reps<input id="r${i}" data-i="${i}" data-f="r" inputmode="numeric" value="${esc(r)}"${s?' readonly tabindex="-1"':''}></label>${tk}</div>`;
  }
  const base=sess().x[idx];
  const sw=base.alt?`<div class="swap"><button type="button" class="swb" data-swb="${esc(base.id)}" aria-haspopup="dialog" aria-label="Swap exercise"><span>${esc(swaps[base.id]>=0&&base.alt[swaps[base.id]]?(base.alt[swaps[base.id]].n||base.alt[swaps[base.id]]):base.n)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`:'';
@@ -1157,7 +1157,7 @@ function tick(i){
  const L=exs(),x=L[idx];if(!x)return;const k=key(x.id),kind=K(x);
  const e=logs[k]?{...logs[k],sets:[...(logs[k].sets||[])]}:{date:DAY,s:sid,ex:x.id,n:x.n,sets:[]};
  e.sk=(e.sk||[]).filter(j=>!e.sets[j]);
- if(e.sets[i]){e.sets[i]=null}
+ if(e.sets[i]){const o=e.sets[i];if(kind==='w'||kind==='r')(draft[x.id]=draft[x.id]||[])[i]={r:String(o.r),...(o.w!=null?{w:kg(o.w)}:{})};e.sets[i]=null}
  else if(e.sk.includes(i))e.sk=e.sk.filter(j=>j!==i);
  else if((kind==='w'||kind==='r')&&num($('r'+i)?.value)===0){
   e.sk.push(i);logs[k]=e;if(draft[x.id])delete draft[x.id][i];

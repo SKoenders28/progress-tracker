@@ -1,5 +1,5 @@
 // Keeps the app working in the gym without signal.
-const C = 'pt-v62';
+const C = 'pt-v63';
 const SHELL = ['./', './index.html', './manifest.json', './icon3-192.png', './icon3-512.png', './apple-touch-icon3.png', './launch3-192.png', './launch3-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
