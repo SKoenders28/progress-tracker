@@ -44,6 +44,7 @@
 </style>
 <script>addEventListener("load",function(){setTimeout(function(){document.documentElement.classList.add("ready")},900)})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="friends.js"></script>
 
 <meta name="claude:search" content="Progress Tracker, a personal gym coach app that puts the weekly workout plan, a goal for every exercise, a rest timer and a weight log on one screen. Pick the day's session, log weight and reps for each set, and the rest timer starts by itself while the next exercise shows. A progress view charts overall strength and top sets over time, and the history view has a calendar marking training days in green. Similar to a workout tracker or lifting log app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,9 +72,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <button class="lnk" id="amode">No account yet? Create one</button>
 </div></div>
 <div id="acct" class="acct" hidden><div class="box">
-<h3>Account</h3>
+<h3>Settings</h3>
 <p id="acwho"></p>
 <div class="row">
+<button id="acfr"><span aria-hidden="true">👥</span><span><b>Friends</b><small>See Fra’s calendar and stats, and compare your lifts</small></span></button>
 <button id="acinst" hidden>Install app on this phone</button>
 <button id="acreset">Reset today's workout</button>
 <button id="acsync">Sync now</button>
@@ -132,12 +134,14 @@ header{background:#121316;color:#f2f2ef}
 #sync{font-size:12px;color:#a9acb3;text-align:right;margin-top:4px}
 .tr{display:grid;justify-items:end;flex:none}
 #todaybtn{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #3a3d44;background:#1f2126;color:#f2f2ef;font-weight:600;font-size:15px}
+.tb{display:flex;gap:6px;justify-content:flex-end}.top{gap:8px!important}#todaybtn{padding:0 14px!important}#setbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid #3a3d44;background:#1f2126;color:#f2f2ef;display:grid;place-items:center;padding:0}#setbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.acct .row #acfr{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 16px;min-height:66px}#acfr span:first-child{font-size:24px}#acfr b{display:block;font-weight:600}#acfr small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
 nav{display:flex;margin-top:6px}
 nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;min-height:48px;font-weight:600;color:#c9cbd0}
 nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 </style>
 <header><div class="wrap">
-<div class="top"><h1><svg class="hlogo" aria-hidden="true"><use href="#tpl"/></svg>Progress Tracker<span>.</span></h1><div class="tr"><button id="todaybtn" aria-label="Show today's plan">Today</button><div id="sync">Loading…</div></div></div>
+<div class="top"><h1><svg class="hlogo" aria-hidden="true"><use href="#tpl"/></svg>Progress Tracker<span>.</span></h1><div class="tr"><div class="tb"><button id="todaybtn" aria-label="Show today's plan">Today</button><button id="setbtn" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div><div id="sync">Loading…</div></div></div>
 <nav role="tablist">
 <button role="tab" data-v="train" aria-selected="true">Train</button>
 <button role="tab" data-v="prog" aria-selected="false">Stats</button>
@@ -374,6 +378,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 </div>
 <div id="pdetail" hidden></div>
 </section>
+<section id="v-fr" hidden></section>
 <section id="v-hist" hidden>
 <style>
 .bwc{margin-bottom:12px}
@@ -552,7 +557,7 @@ let logs={},sid=null,idx=0,draft={},low=false,swaps={},view='train',ready=null;
 let db=null,col=null;
 const LS='gym_logs_v1',LST='gym_state_v1';
 function lsLoad(){try{logs=JSON.parse(localStorage.getItem(LS))||{}}catch(e){logs={}}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify(logs))}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(logs))}catch(e){}if(window.Friends)Friends.publish()}
 function saveState(){try{localStorage.setItem(LST,JSON.stringify({date:TODAY,sid,idx,low,swaps,ready,quick}))}catch(e){}}
 const PLAN={1:['mA','mon'],2:['mB','tue'],3:[null,'wed'],4:['mA','thu'],5:['mB','fri'],6:[null,'sat'],0:[null,null]};
 const microDone=id=>{const p=P.find(q=>q.id===id);return !!p&&p.x.every(x=>{const e=logs[TODAY+'__'+x.id];return (e?.sets||[]).filter(Boolean).length+skN(e)>=x.s})};
@@ -609,7 +614,7 @@ async function connect0(){
   let ls0=0;try{ls0=+localStorage.getItem('gym_sync_v1')||0}catch(e){}
   for(const k in logs){if(!remote[k]){if(ls0&&(logs[k].t||0)<=ls0){delete logs[k];continue}push(k)}else if((logs[k].t||0)>(remote[k].t||0))push(k)}
   try{localStorage.setItem('gym_sync_v1',String(Date.now()))}catch(e){}
-  lastSync=Date.now();lsSave();setSync('ok');render();
+  lastSync=Date.now();lsSave();setSync('ok');render();if(window.Friends&&Friends.isOpen())Friends.open();
  }catch(e){setSync('err')}
 }
 /* sign in */
@@ -643,11 +648,27 @@ function initAcct(){
  $('acclose').onclick=()=>{$('acct').hidden=true};$('acct').onclick=e=>{if(e.target.id==='acct')$('acct').hidden=true};
  $('acsync').onclick=async()=>{acMsg('Syncing…',1);await connect();acMsg($('sync').textContent==='Saved'?'All synced.':'Could not sync. Check your internet.',$('sync').textContent==='Saved')};
  $('acexp').onclick=exportLogs;$('acimp').onclick=()=>$('acfile').click();$('acfile').onchange=e=>{const f=e.target.files[0];if(f)importLogs(f);e.target.value=''};
- $('acout').onclick=async()=>{if(!confirm('Sign out? Your workouts stay saved in your account.'))return;try{await sb.auth.signOut()}catch(e){}logs={};lsSave();try{localStorage.removeItem('gym_sync_v1');localStorage.removeItem('gym_uid')}catch(e){}db=null;uid=null;$('acct').hidden=true;render();setSync('signin');showAuth()};
+ $('acout').onclick=async()=>{if(!confirm('Sign out? Your workouts stay saved in your account.'))return;try{await sb.auth.signOut()}catch(e){}logs={};lsSave();try{localStorage.removeItem('gym_sync_v1');localStorage.removeItem('gym_uid')}catch(e){}if(window.Friends)Friends.reset();db=null;uid=null;$('acct').hidden=true;render();setSync('signin');showAuth()};
+ $('setbtn').onclick=showAcct;$('acfr').onclick=()=>{$('acct').hidden=true;showFriends()};
  addEventListener('online',()=>connect());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&uid&&Date.now()-lastSync>60e3)connect()});
  if(sb)sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!uid)connect()});
 }
+/* friends: what a friend sees of me. The page itself lives in friends.js */
+const FRK={pullup:'pullw',latraise:'latr'};
+function friendFeed(){
+ const F={name:'Sebas',days:{},off:{},logs:[]},ws=Object.values(logs).filter(e=>e&&e.type==='bw'&&e.kg>0),L=[],BW=bodyW();F.bw=BW;F.bwk=ws.length>0;
+ for(const k in logs){const e=logs[k];if(!e||!e.date)continue;if(e.type==='skip'){if(k==='skip__'+e.date&&!e.part)F.off[e.date]='skip';continue}const S=(e.sets||[]).filter(Boolean);if(S.length)L.push([e,S])}
+ L.sort((a,b)=>(a[0].t||0)-(b[0].t||0));
+ for(const [e,S] of L){const D=F.days[e.date]=F.days[e.date]||{t:[],rows:[]},t=(P.find(p=>p.id===e.s)||{}).t;if(t&&!D.t.includes(t))D.t.push(t);D.rows.push({n:e.n,txt:S.map(setTxt).join(' · ')});
+  const id=String(e.ex).split('~')[0];if(NOSTAT.has(id))continue;const add=ADD.has(id),W=S.filter(s=>s.r>0&&s.w!=null&&(s.w>0||add));if(!W.length)continue;
+  const b=W.reduce((a,s)=>e1(e.ex,s,BW)>e1(e.ex,a,BW)?s:a);F.logs.push({d:e.date,k:FRK[e.ex]||String(e.ex),n:e.n,g:GMAP[id]||'',t:add?'wb':'w',w:b.w,r:b.r,...(b.w>0?{}:{x:1})})}
+ for(const d in F.days){F.days[d].t=F.days[d].t.join(' + ');delete F.off[d]}
+ return F}
+let frFrom='train';
+function showFriends(){if(view!=='fr')frFrom=view;view='fr';document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-selected','false'));for(const v of['train','prog','hist'])$('v-'+v).hidden=true;$('v-fr').hidden=false;$('timer').hidden=true;$('splash').hidden=true;document.documentElement.style.overflow='';Friends.open();scrollTo(0,0)}
+function goView(v){const b=document.querySelector(`nav [data-v="${v}"]`);if(b)b.click()}
+if(window.Friends)Friends.init({el:()=>$('v-fr'),feed:friendFeed,sb:()=>db,uid:()=>uid,email:()=>uemail,back:()=>goView(frFrom)});
 /* install: tab + splash button */
 let instEvt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -1121,7 +1142,7 @@ function renderSplash(){
  sid=s0;$('slist').innerHTML=h;
 }
 $('todaybtn').addEventListener('click',()=>{if(isRestDay())restPick(true);safe(renderSplash);$('splash').hidden=false;document.documentElement.style.overflow='hidden';$('sgo').focus()});
-$('sgo').addEventListener('click',()=>{ensureAudio();beep();try{navigator.vibrate?.([120,60,200])}catch(e){}$('splash').hidden=true;document.documentElement.style.overflow='';try{localStorage.setItem('gym_splash_t',String(Date.now()))}catch(e){}});
+$('sgo').addEventListener('click',()=>{if(view==='fr')goView('train');ensureAudio();beep();try{navigator.vibrate?.([120,60,200])}catch(e){}$('splash').hidden=true;document.documentElement.style.overflow='';try{localStorage.setItem('gym_splash_t',String(Date.now()))}catch(e){}});
 function render(){safe(buildHome);[renderChips,renderHead,renderStage,renderList].forEach(safe);if(view==='prog'){if(!$('pdetail').hidden)safe(renderDetail);else{safe(coachNotes);safe(renderProg);safe(drawOv)}}if(view==='hist'){[renderBW,renderCal,renderHist].forEach(safe)}}
 
 /* actions */
@@ -1188,7 +1209,7 @@ function tick(i){
  requestAnimationFrame(()=>{if(typeof adv!=='undefined'&&adv)return $('stage').scrollIntoView({block:'start',behavior:'smooth'});const nx=document.querySelector('.set:not(.done)')||document.querySelector('.ex h2');if(!nx)return;const r=nx.getBoundingClientRect(),tb=$('timer').hidden?innerHeight:$('timer').getBoundingClientRect().top;if(r.bottom>tb-12||r.top<0)nx.scrollIntoView({block:'center',behavior:'smooth'})});
 }
 
-document.querySelector('nav').addEventListener('click',ev=>{const b=ev.target.closest('[data-v]');if(!b)return;view=b.dataset.v;
+document.querySelector('nav').addEventListener('click',ev=>{const b=ev.target.closest('[data-v]');if(!b)return;view=b.dataset.v;$('v-fr').hidden=true;if(window.Friends)Friends.close();
  document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-selected',n===b));
  for(const v of['train','prog','hist'])$('v-'+v).hidden=v!==view;$('timer').hidden=view!=='train'||!tEnd;render();scrollTo(0,0)});
 $('chips').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;sid=b.dataset.s;const L=exs();idx=L.findIndex(x=>doneN(x)<nSets(x));if(idx<0)idx=L.length;saveState();render()});
