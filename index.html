@@ -43,6 +43,7 @@
 #instx{background:none;border:0;color:#9a9da5;font-size:22px;padding:4px 6px}
 </style>
 <script>addEventListener("load",function(){setTimeout(function(){document.documentElement.classList.add("ready")},900)})</script>
+<script>/* a confirmation email from the other version of the app: send him there */try{const m=location.hash.match(/access_token=([^&]+)/);if(m){const p=JSON.parse(atob(m[1].split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(p.user_metadata&&p.user_metadata.app==='fra'){window.__moving=1;location.replace('fra/'+location.hash)}}}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="friends.js"></script>
 
@@ -593,7 +594,7 @@ function setSync(s){clearTimeout(syncT);$('sync').textContent={ok:'Saved',busy:'
 
 const SB_URL='https://fxzwerxnrovxfhblfutc.supabase.co',SB_KEY='sb_publishable_k7wMOYULgLEZw4iDYpUScA_mvVBoYQL';
 let sb=null,uid=null,uemail='',syncing=null,lastSync=0;
-try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}
+try{if(!window.__moving)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null}
 const busy={},again={};
 async function push(k){if(!db||!uid)return;if(busy[k]){again[k]=1;return}busy[k]=1;setSync('busy');
  try{const r=logs[k]?await sb.from('logs').upsert({user_id:uid,id:k,data:logs[k],updated_at:new Date().toISOString()}):await sb.from('logs').delete().eq('user_id',uid).eq('id',k);if(r.error)throw r.error;setSync('ok')}catch(e){setSync('err')}

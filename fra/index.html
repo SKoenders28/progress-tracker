@@ -2095,7 +2095,7 @@ function boot(){
 // ---------- the real app: account and online saving ----------
 // Everything is saved on the phone first, then in his own account. Only he can read it.
 const SB_URL='https://fxzwerxnrovxfhblfutc.supabase.co',SB_KEY='sb_publishable_k7wMOYULgLEZw4iDYpUScA_mvVBoYQL';
-let sb=null,uid=null,uemail='',ready=false,cloudT=null,cloudErr=false,pushing=false,lastRaw=null,lastOk=0,inst=null;
+let sb=null,uid=null,uemail='',ready=false,cloudT=null,cloudErr=false,noTable=false,pushing=false,lastRaw=null,lastOk=0,inst=null;
 try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'ptf-auth'}})}catch(e){sb=null}
 const ls={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const dirty=()=>(+ls.g('fra_t')||0)>(+ls.g('fra_synced')||0);
@@ -2113,14 +2113,14 @@ async function pull(){if(!sb||!uid)return false;try{const r=await sb.from('app_s
   // both changed since the last time: keep the one with more training in it, or else the newest
   let theirs=R&&R.s&&+R.t>lt;if(R&&R.s&&lt&&dirty()&&+R.t>(+ls.g('fra_synced')||0)){const n=z=>{const x=z&&z.st||{};return (x.hist||[]).length+(x.logs||[]).length+(x.notes||[]).length};let me=null;try{me=JSON.parse(ls.g('fra_preview_st'))}catch(e){}const a=n(R.s),b=n(me);theirs=a===b?+R.t>lt:a>b;if(!theirs){ls.s('fra_synced',String(R.t));ls.s('fra_t',String(Date.now()))}}
   if(theirs){ls.s('fra_preview_st',JSON.stringify(R.s));ls.s('fra_t',String(R.t));ls.s('fra_synced',String(R.t));lastRaw=ls.g('fra_preview_st');ls.d('fra_onb');stopTimer();$('onb').hidden=true;if(loadAll()){$('auth').hidden=true;Friends.publish();return 'new'}}
-  if(lt)push();return true}catch(e){cloudErr=true;return false}}
+  if(lt)push();return true}catch(e){cloudErr=true;noTable=/app_state/.test(String(e&&e.message||''));if(noTable)ready=true;return false}}
 async function syncNow(){close();toast('Syncing…');saveAll();const ok=await pull()&&await push();toast(ok?'All saved ✓':'No connection. It\u2019s saved on this phone.')}
 let aNew=false,inning=null;
 function aMode(n){aNew=n;$('ago').textContent=n?'Create account':'Sign in';$('amode').textContent=n?'Already have an account? Sign in':'No account yet? Create one';$('apw').autocomplete=n?'new-password':'current-password';aMsg('')}
 function aMsg(t,ok){$('amsg').textContent=t;$('amsg').className='msg'+(ok?' ok':'')}
 async function aGo(e){e.preventDefault();const em=$('aem').value.trim(),pw=$('apw').value;if(!em||pw.length<6)return aMsg('Enter your email and a password of at least 6 characters.');if(!sb)return aMsg('No internet. Try again when you have signal.');
  $('ago').disabled=true;aMsg(aNew?'Creating your account…':'Signing in…',1);
- try{if(aNew){const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(!data.session){aMode(false);aMsg('Check your email and tap the link. Then come back here and sign in.',1);return}}
+ try{if(aNew){const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname,data:{app:'fra'}}});if(error)throw error;if(!data.session){aMode(false);aMsg('Check your email and tap the link. Then come back here and sign in.',1);return}}
   else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
   $('apw').value='';await signedIn()}
  catch(x){const t=String(x&&x.message||x);aMsg(/confirm/i.test(t)?'Confirm your email first: tap the link we sent you.':/already/i.test(t)?'You already have an account. Sign in instead.':/invalid/i.test(t)?'Wrong email or password.':/fetch|network/i.test(t)?'No internet. Try again when you have signal.':t)}
@@ -2131,7 +2131,7 @@ async function signedIn0(){const z=(await sb.auth.getSession()).data.session;if(
  uid=z.user.id;uemail=z.user.email||'';ls.s('fra_uid',uid);
  const had=!!st.seenPlan,r=await pull();if(r==='new')return;
  // couldn't check online and there's nothing on this phone: don't start over with empty questions
- if(!r&&!had){askIn('No connection. Try again when you have signal.');return}
+ if(!r&&!had&&!noTable){askIn('No connection. Try again when you have signal.');return}
  $('auth').hidden=true;if(!had&&$('onb').hidden)startQ();Friends.publish()}
 function askIn(t){$('onb').hidden=true;$('today').hidden=true;$('app').hidden=true;$('auth').hidden=false;if(t)aMsg(t)}
 function startQ(){fresh();try{const o=JSON.parse(ls.g('fra_onb')||'null');if(o&&o.ans&&Q[o.step]){st.ans=o.ans;if(show(Q[o.step]))st.step=o.step}}catch(e){}start()}
@@ -2148,7 +2148,7 @@ function liveBoot(){
  if(sb)sb.auth.getSession().then(({data})=>{if(data.session)return signedIn();if(known&&navigator.onLine!==false){uid=null;askIn()}}).catch(()=>{cloudErr=true});
  addEventListener('online',()=>{if(uid)signedIn()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(uid&&ready)push()}else if(uid&&ready&&Date.now()-lastOk>30e3)pull()});
- setInterval(()=>{if(uid&&ready&&dirty())push()},30e3);
+ setInterval(()=>{if(uid&&ready&&(dirty()||cloudErr))push()},30e3);
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
 }
 
