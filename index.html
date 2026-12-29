@@ -801,9 +801,12 @@ function prog(x,ls){
  if(minR>=x.hi)return G(W,x.hi,`Last time: ${last} at ${fmt(W)}. You hit ${x.hi} on ${at.length} set${at.length>1?'s':''}. Now hit ${x.hi} on all ${n} and the weight goes up to ${fmt(W+step)} next time.`);
  return G(W,R,`Last time: ${last} at ${fmt(W)}. Goal: ${x.hi} on every set, which levels you up to ${fmt(W+step)} next time. Minimum to count as progress: ${R} on every set, 1 more than your weakest set.`);
 }
+// jumps and shoulder prep: the reps stay the same, only the quality goes up. No "beat last time" here
+const FIXR={sqjump:'Same 5 reps every time. Jump higher, not more. If a jump gets lower, end the set.',skater:'Same reps every time. Go wider and push off faster, not more.',clappush:'Same reps every time. Push off harder, not more. If a rep gets slower, end the set.',pullapart:'Same reps every time. Slow and clean, no records here.',bander:'Same reps every time. Slow and clean, no records here.',taps:'Same reps every time. Keep your hips still, no records here.'};
 function hintFor(x,last){
  if(K(x)==='t'||K(x)==='c')return '';
  if(low&&K(x)!=='w')return 'Drained day: stop 2 reps short.';
+ if(FIXR[x.id])return FIXR[x.id];
  if(!last&&x.seed)return x.seed.why;
  if(!last){if(K(x)==='r')return `First time logging this one. Aim for ${x.r} reps per set.`;if(x.add)return x.ref!=null?`Start at +${kg(x.ref)} kg.`:`Start with bodyweight (0 kg). Once you hit ${x.hi} on every set, add weight.`;return x.ref!=null?`Start around ${kg(x.ref)} kg (your last logged weight).`:`First time logging this one. Pick a weight you can do for ${x.lo}–${x.hi} clean reps. That's your starting weight.`}
  const ss=last.sets.filter(Boolean);
@@ -813,7 +816,8 @@ function hintFor(x,last){
 function bestOf(id,sets,bw){const ss=sets.filter(Boolean);if(!ss.length)return 0;return ss.some(s=>s.w>0)?Math.max(...ss.filter(s=>s.w>0).map(s=>e1(id,s,bw))):Math.max(...ss.map(s=>s.r))}
 function summary(L){
  const bw=bodyW(),pr=[],beat=[],tot=[];
- for(const x of L){const e=todayE(x);if(!e?.sets?.some(Boolean)||K(x)==='t'||K(x)==='c')continue;tot.push(x);
+ if(L.length&&L.every(x=>FIXR[x.id]||K(x)==='t'))return L.some(x=>todayE(x)?.sets?.some(Boolean))?'<p><b>Coach:</b> done. Fast and fresh is the whole point here, not more reps.</p>':'';
+ for(const x of L){const e=todayE(x);if(!e?.sets?.some(Boolean)||K(x)==='t'||K(x)==='c'||FIXR[x.id])continue;tot.push(x);
   const now=bestOf(x.id,e.sets,bw),H=pastSets(x.id);if(!H.length)continue;
   if(now>Math.max(...H.map(h=>bestOf(x.id,h,bw)))+1e-9)pr.push(x.n);
   if(now>bestOf(x.id,H[H.length-1],bw)+1e-9)beat.push(x.n)}
@@ -870,7 +874,7 @@ function renderStage(){
  const dropPrev=miss?pastSets(x.id).reverse().map(h=>h.filter(s=>s.w===dropW&&s.r>=x.lo)).find(h=>h.length):null,dropR=dropPrev?Math.min(x.hi,Math.min(...dropPrev.map(s=>s.r))):x.lo;
  for(let i=0;i<n;i++){
   const s=e?.sets?.[i],dr=draft[x.id]?.[i],lp=ls[Math.min(i,ls.length-1)];
-  const w=s?s.w:(dr?.w??(dropW!=null?kg(dropW):pg?kg(pg.w):(lp?.w??x.ref??(x.add?0:'')))),r=s?s.r:(dr?.r??(dropW!=null?dropR:pg?pg.reps[i]:(lp?.r??x.seed?.r??x.lo)));
+  const w=s?s.w:(dr?.w??(dropW!=null?kg(dropW):pg?kg(pg.w):(lp?.w??x.ref??(x.add?0:'')))),r=s?s.r:(dr?.r??(dropW!=null?dropR:pg?pg.reps[i]:(FIXR[x.id]?Math.min(lp?.r??x.lo,x.hi):lp?.r??x.seed?.r??x.lo)));
   const cls='set'+(s?' done':'')+(k!=='w'?' t2':'');
   const tk=`<button class="tick" data-i="${i}" aria-label="${s?'Undo':'Log'} set ${i+1}">✓</button>`;
   if(!s&&(e?.sk||[]).includes(i)){rows+=`<div class="set t2 skp"><span class="sn">${i+1}</span><span class="clab">Skipped</span><button class="tick" data-i="${i}" aria-label="Undo skipped set ${i+1}">Undo</button></div>`;continue}
@@ -905,7 +909,7 @@ function renderStage(){
 <div class="sets">${rows}</div>
 <div class="nav2"><button data-a="prev"${idx===0?' disabled':''}>← Prev</button><button class="pri" data-a="next">${(()=>{const j=nextOpen(L,idx);return j===L.length||j===idx||(L[j].later&&!x.later)?'Finish':'Next: '+esc(L[j].n)})()}</button></div></div>`;
 }
-function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(!ls.length&&x.seed)return x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`${n} × ${x.seed.r}`;if(K(x)==='r')return `${n} × ${ls.length?Math.max(...ls.map(s=>s.r)):x.r}`;const pg=prog(x,ls);if(pg)return `${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
+function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(!ls.length&&x.seed)return x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`${n} × ${x.seed.r}`;if(FIXR[x.id])return `${n} × ${x.r}`;if(K(x)==='r')return `${n} × ${ls.length?Math.max(...ls.map(s=>s.r)):x.r}`;const pg=prog(x,ls);if(pg)return `${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
 function renderList(){
  $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+realN(x)+'/'+n}</span></button></li>`}).join('');
 }
