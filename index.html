@@ -450,7 +450,7 @@ const kg=w=>String(Math.round(w*100)/100);
 const num=v=>parseFloat(String(v??'').replace(',','.'));
 
 const E=(id,n,s,r,rest,cue,o={})=>{const p=r.split('–');const lo=parseInt(p[0])||1;return {id,n,s,r,rest,cue,lo,hi:parseInt(p[1])||lo,...o}};
-const LAT=[{n:'Lateral Raise Machine (kg per side)',id:'latmachine'}],FPA=[{n:'Face Pulls (adjustable pulley)',id:'facepull_adj'}],CCA=[{n:'Cable Curls (adjustable pulley)',id:'cablecurl_adj'}];
+const LAT=[{n:'Lateral Raise Machine (kg per side)',id:'latmachine'}],FPA=[{n:'Face Pulls (adjustable pulley)',id:'facepull_adj'}],CCA=[{n:'Cable Curls (adjustable pulley)',id:'cablecurl_adj'}],RPA=[{n:'Rope Pushdowns (adjustable pulley)',id:'rope_adj'}],PDA=[{n:'Cable Pushdowns (adjustable pulley)',id:'pushdown_adj'}];
 const P=[
 {id:'mon',day:'Mon',t:'Lower A',sub:'Heavy quads & posterior chain',x:[
 E('zercher','Zercher Squats',3,'6–8',180,'Tap Warm up first. Brace hard. Hit your goal, then rack it. No grinding past it.',{bar:1,step:5,wu:'full',ref:60,alt:['Barbell Back Squat','Front Squat']}),
@@ -466,7 +466,7 @@ E('incdb','Incline DB Press (15–30°)',4,'8–12',120,'Controlled lowering. La
 E('hirow','Machine High Row (upper back)',3,'8–12',120,'Elbows out at about 45°, pull to your lower chest, squeeze your shoulder blades together and hold 1 sec. Chest stays on the pad.',{alt:[{n:'Seated Cable Rows (machine taken)',id:'cablerow'}]}),
 E('latraise','Lateral Raises (DB)',4,'12–15',60,'Drop set on the final set.',{alt:LAT}),
 E('ohtri','Overhead Tricep Extension Machine',3,'10–15',90,'Heavy straight sets.'),
-E('rope','Rope Tricep Pushdowns',3,'12–15',60,'Final set to failure.')]},
+E('rope','Rope Tricep Pushdowns',3,'12–15',60,'Final set to failure.',{alt:RPA})]},
 {id:'wed',day:'Wed',t:'Biceps & Rear Delts + Sprints',sub:'Gym in the morning, sprints in the afternoon',x:[
 E('preacher','EZ-Bar Preacher Curls',3,'8–12',90,'Full extension at the bottom.',{wu:'short'}),
 E('cablecurl','Standing Cable Curls',3,'12–15',60,'Final set to failure.',{alt:CCA}),
@@ -493,7 +493,7 @@ E('hammer','DB Hammer Curls',3,'8–12',75,'Strict control, no swing.',{ref:12.5
 {id:'sat',day:'Sat',t:'Arms + Sprints',sub:'Optional. Only if you feel fresh. Gym first, sprints later if your legs feel snappy.',x:[
 E('ohtri','Overhead Tricep Extension Machine',3,'10–15',75,'Full long-head stretch.',{wu:'short'}),
 E('inccurl','Incline DB Curls',3,'8–12',75,'Elbows pinned back.',{ref:10}),
-E('pushdown','Cable Tricep Pushdowns',3,'12–15',60,'Drop set on the final set.'),
+E('pushdown','Cable Tricep Pushdowns',3,'12–15',60,'Drop set on the final set.',{alt:PDA}),
 E('cablecurl','Facing-Away Cable Curls',3,'12–15',60,'Drop set on the final set.',{alt:CCA}),
 E('latraise','DB Lateral Raises',3,'12–15',0,'Lead with elbows. Superset: straight to face pulls.',{alt:LAT}),
 E('facepull','Cable Face Pulls',3,'12–15',60,'1-sec pause, thumbs back.',{ref:36,alt:FPA}),
@@ -1014,7 +1014,7 @@ function strengthSeries(){
  return out;
 }
 const GROUPS=[['chest','Chest','up'],['back','Back','up'],['shoulders','Shoulders','up'],['biceps','Biceps','up'],['triceps','Triceps','up'],['quads','Quads','low'],['hams','Hamstrings & glutes','low']];
-const GMAP={hirow:'back',dips:'chest',incdb:'chest',pecdeck:'chest',pullup:'back',pullup_bw:'back',cablerow:'back',latraise:'shoulders',latmachine:'shoulders',cablelat:'shoulders',facepull:'shoulders',facepull_adj:'shoulders',reardelt:'shoulders',preacher:'biceps',cablecurl:'biceps',cablecurl_adj:'biceps',hammer:'biceps',inccurl:'biceps',ohtri:'triceps',rope:'triceps',pushdown:'triceps',tridips:'triceps',zercher:'quads',lp_low:'quads',lp_high:'quads',legext:'quads',bss:'quads',adductor:'quads',rdl:'hams',hamcurl:'hams',backext:'hams'};
+const GMAP={hirow:'back',dips:'chest',incdb:'chest',pecdeck:'chest',pullup:'back',pullup_bw:'back',cablerow:'back',latraise:'shoulders',latmachine:'shoulders',cablelat:'shoulders',facepull:'shoulders',facepull_adj:'shoulders',reardelt:'shoulders',preacher:'biceps',cablecurl:'biceps',cablecurl_adj:'biceps',hammer:'biceps',inccurl:'biceps',ohtri:'triceps',rope:'triceps',rope_adj:'triceps',pushdown:'triceps',pushdown_adj:'triceps',tridips:'triceps',zercher:'quads',lp_low:'quads',lp_high:'quads',legext:'quads',bss:'quads',adductor:'quads',rdl:'hams',hamcurl:'hams',backext:'hams'};
 let openG=null;
 function groupStats(){
  const ex={},BW=bodyW();
