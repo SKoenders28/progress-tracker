@@ -46,6 +46,7 @@
 <script>/* a confirmation email from the other version of the app: send him there */try{const m=location.hash.match(/access_token=([^&]+)/);if(m){const p=JSON.parse(atob(m[1].split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(p.user_metadata&&p.user_metadata.app==='fra'){window.__moving=1;location.replace('fra/'+location.hash)}}}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="friends.js"></script>
+<script src="coach.js"></script>
 
 <meta name="claude:search" content="Progress Tracker, a personal gym coach app that puts the weekly workout plan, a goal for every exercise, a rest timer and a weight log on one screen. Pick the day's session, log weight and reps for each set, and the rest timer starts by itself while the next exercise shows. A progress view charts overall strength and top sets over time, and the history view has a calendar marking training days in green. Similar to a workout tracker or lifting log app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -220,7 +221,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 .cux{background:none;color:#c9cbd0;border:1px solid #3a3d44;border-radius:999px;min-height:44px;padding:0 16px;font-size:15px}
 .skiprun{display:block;width:100%;margin-top:12px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px;font-weight:600;color:var(--ink)}
 .skipwhy{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
-.goal{display:grid;gap:2px;background:var(--soft);border-radius:14px;padding:12px 16px;margin:6px 0 10px}.goal span{font-size:13px;color:var(--mute)}.goal .gtag{font-style:normal;justify-self:start;background:var(--acc);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;margin:2px 0}.goal small{font-size:13px;color:var(--mute);margin-top:4px}
+.ptfix{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:15px;line-height:1.4}.goal{display:grid;gap:2px;background:var(--soft);border-radius:14px;padding:12px 16px;margin:6px 0 10px}.goal span{font-size:13px;color:var(--mute)}.goal.long b{font-size:26px}.goal .gtag{font-style:normal;justify-self:start;background:var(--acc);color:#fff;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;margin:2px 0}.goal small{font-size:13px;color:var(--mute);margin-top:4px}
 .goal small.plates{margin-top:0;font-size:14px;color:var(--ink);font-weight:500}
 .goal small.plates[hidden]{display:none}
 .goal .pltap{cursor:pointer;text-decoration:underline dotted 2px;text-underline-offset:6px;text-decoration-color:rgba(255,85,0,.45)}.goal b{font-family:"Barlow Condensed",sans-serif;font-size:36px;line-height:1.05;font-weight:700;color:var(--acc)}.goal em{font-style:normal;font-size:14px;font-weight:600}
@@ -671,8 +672,9 @@ function initAcct(){
 }
 /* friends: what a friend sees of me. The page itself lives in friends.js */
 const FRK={pullup:'pullw',latraise:'latr'};
+const shareAll=()=>{try{return localStorage.getItem('gym_share')!=='0'}catch(e){return true}};
 function friendFeed(){
- const F={name:'Sebas',days:{},off:{},logs:[]},ws=Object.values(logs).filter(e=>e&&e.type==='bw'&&e.kg>0),L=[],BW=bodyW();F.bw=BW;F.bwk=ws.length>0;
+ const F={name:'Sebas',days:{},off:{},logs:[]},ws=Object.values(logs).filter(e=>e&&e.type==='bw'&&e.kg>0),L=[],BW=bodyW();F.bw=BW;F.bwk=ws.length>0;if(shareAll()){F.full=1;F.w=ws.map(e=>({d:e.date,kg:e.kg})).sort((a,b)=>a.d<b.d?-1:1);F.inj=[]}
  for(const k in logs){const e=logs[k];if(!e||!e.date)continue;if(e.type==='skip'){if(k==='skip__'+e.date&&!e.part)F.off[e.date]='skip';continue}const S=(e.sets||[]).filter(Boolean);if(S.length)L.push([e,S])}
  L.sort((a,b)=>(a[0].t||0)-(b[0].t||0));
  for(const [e,S] of L){const D=F.days[e.date]=F.days[e.date]||{t:[],rows:[]},t=(P.find(p=>p.id===e.s)||{}).t;if(t&&!D.t.includes(t))D.t.push(t);D.rows.push({n:e.n,txt:S.map(setTxt).join(' · ')});
@@ -683,7 +685,7 @@ function friendFeed(){
 let frFrom='train';
 function showFriends(){if(view!=='fr')frFrom=view;view='fr';document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-selected','false'));for(const v of['train','prog','hist'])$('v-'+v).hidden=true;$('v-fr').hidden=false;$('timer').hidden=true;$('splash').hidden=true;document.documentElement.style.overflow='';Friends.open();scrollTo(0,0)}
 function goView(v){const b=document.querySelector(`nav [data-v="${v}"]`);if(b)b.click()}
-if(window.Friends)Friends.init({el:()=>$('v-fr'),feed:friendFeed,sb:()=>db,uid:()=>uid,email:()=>uemail,back:()=>goView(frFrom)});
+if(window.Friends)Friends.init({el:()=>$('v-fr'),feed:friendFeed,sb:()=>db,uid:()=>uid,email:()=>uemail,share:shareAll,setShare:v=>{try{localStorage.setItem('gym_share',v?'1':'0')}catch(e){}},back:()=>goView(frFrom)});
 /* install: tab + splash button */
 let instEvt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -772,48 +774,27 @@ function renderHead(){
  const twin=s?(s.home||'h_'+s.id):null,sk=DAY===TODAY&&s&&!isMicro()&&!skipped()&&!exs().some(x=>doneN(x)>0)&&!Object.values(logs).some(e=>e&&e.date===TODAY&&(e.s===s.id||e.s===twin)&&e.sets?.some(Boolean));
  const mt=PLAN[new Date().getDay()][0],mdone=s&&!isMicro()&&DAY===TODAY&&mt&&microDone(mt)?`<p class="note">✓ ${esc(P.find(q=>q.id===mt).t.split(' · ')[0])} done this morning</p>`:'';
  const dl=s&&isDeload()?'<p class="note"><b>Deload week:</b> half the sets, same weights, stop 2–3 reps short of failure.</p>':'';
- let rough='';if(s&&!low&&!isMicro()&&!isDeload()&&DAY===TODAY){const f=exs().find(x=>K(x)==='w'&&doneN(x)>0);const ss=f?(logs[DAY+'__'+f.id]?.sets||[]).filter(Boolean):[];if(f&&ss.some(z=>z.r>0&&z.r<=f.lo-2)&&exs().indexOf(f)<=1)rough=`<div class="rough"><b>Rough start.</b> Your first set was well under the range. Body's telling you something. Switch to Drained mode: same weights, fewer sets, and it won't count against you.<button data-a="go-low">Switch to Drained mode</button></div>`}
+ let rough='';if(s&&!low&&!isMicro()&&!isDeload()&&DAY===TODAY){const f=exs().find(x=>K(x)==='w'&&doneN(x)>0);const ss=f?(logs[DAY+'__'+f.id]?.sets||[]).filter(Boolean):[];if(f&&ss.some(z=>z.r>0&&z.r<=f.lo-2)&&exs().indexOf(f)<=1)rough=`<div class="rough"><b>Rough start.</b> Your first set was well under the range. Body's telling you something. Switch to Drained mode: fewer sets, and it won't count against you.<button data-a="go-low">Switch to Drained mode</button></div>`}
  const spo=s&&low&&!isMicro()&&s.x.some(x=>DRAIN_SKIP.has(x.id))?'<p class="note">Sprints are off today. Fast running on a tired body is how hamstrings get pulled.</p>':'';
  $('shead').innerHTML=s?`<div class="shrow"><h2>${esc(s.t)}</h2>${s.home&&DAY===TODAY?'<button id="backgym" class="skipbtn">Gym version</button>':DAY===TODAY&&HOMEOF[s.id]&&where[s.id]==='g'?'<button id="backhome" class="skipbtn">Home version</button>':sk?'<button id="skipbtn" class="skipbtn">Skip workout</button>':''}</div><p>${esc(s.sub)}</p>${quick&&!isMicro()?'<p class="note"><b>Quick gym session:</b> just the 3 key lifts today, about 25 min. <button class="linkb" data-a="fullsess">Show all</button></p>':''}${s.home&&DAY===TODAY?'<p class="note">Home kit: '+esc((/^low/.test(HOMEOF[s.home]||'')?[EQ.db&&'dumbbells']:[EQ.bar&&'pull-up bar',EQ.db&&'dumbbells',EQ.band&&'band']).filter(Boolean).join(', ')||'bodyweight only')+'. <button class="linkb" data-a="equip">Change</button></p>':''}${catchUp()}${mdone}${dl}${spo}${rough}`:'';
  $('lh').hidden=!s;
 }
-/* working weight = the heaviest weight you did inside the rep range last time */
-function workW(ls,x){const ok=ls.filter(s=>s.r>=x.lo);return ok.length?Math.max(...ok.map(s=>s.w)):Math.min(...ls.map(s=>s.w))}
-/* double progression, set by set: same weight on every set, +1 rep per set until all sets hit the top, then add weight */
+/* past workouts of one exercise, oldest first. Easy days don't count */
 function pastSets(id){return Object.values(logs).filter(e=>e&&e.ex===id&&e.date<DAY&&!e.easy&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>e.sets.filter(Boolean))}
-const rnd=(v,st)=>Math.max(0,Math.round(v/st)*st);
-/* plateau: same working weight 3 sessions running and reps per set not going up */
-function stall(x,H){
- if(K(x)!=='w'||H.length<3)return null;const L3=H.slice(-3),Ws=L3.map(h=>workW(h,x));
- if(!Ws.every(w=>w===Ws[0]))return null;
- const nc=Math.min(...L3.map(h=>h.filter(s=>s.w===Ws[0]).length));const av=h=>{const a=h.filter(s=>s.w===Ws[0]).slice(0,nc);return a.reduce((t,s)=>t+s.r,0)/a.length};
- if(av(L3[2])>av(L3[0])||L3[2].filter(s=>s.w===Ws[0]).every(s=>s.r>=x.hi))return null;
- const st=x.step||2.5,W=Ws[0];return {W,to:x.add?Math.max(0,W-st):Math.min(W-st,rnd(W*0.95,st))};
-}
-/* one goal per exercise: same weight, same reps on every set.
-   goal = reps you hit on at least half your sets (never less than weakest set + 1). hit it on every set -> goal +1 rep. hit the top of the range on every set -> weight goes up, goal resets to the bottom. */
+/* the PT's rules live in coach.js, shared with Fra's app. Here: what it needs to know about one exercise */
+function copt(x,H=[]){const home=/^h_/.test(x.id),used=Math.max(0,...H.flat().map(s=>s.w||0)),l=Object.values(logs).filter(e=>e&&e.ex===x.id&&e.date<DAY&&e.sets?.some(Boolean)).sort((a,b)=>a.date<b.date?1:-1)[0];let gap=0;if(l){const q=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};gap=Math.round((q(DAY)-q(l.date))/864e5)}
+ return {lo:x.lo,hi:x.hi,s:x.s,n:nSets(x),step:x.step||2.5,add:x.add?1:0,bw:bodyW(),gap,...(x.bar?{min:20}:{}),...(home?{max:Math.max(dbMax(),used)}:{}),...(low||isDeload()?{easy:1,light:1}:{})}}
+// exercises without weight: one rep more per set than last time, fewer on an easy day
+const repPlan=(x,ls)=>{const L=ls.length?Coach.reps(ls,{n:nSets(x)}):null;return L&&(low||isDeload())?L.map(r=>Math.max(1,r-3)):L};
+const repTxt=(n,L)=>L.every(r=>r===L[0])?`${n} × ${L[0]}`:L.join(', ')+' reps';
+/* today's plan: kg and reps for every set */
 function prog(x,ls){
  if(K(x)!=='w'||!ls.length)return null;
- const n=nSets(x),W=workW(ls,x),at=ls.filter(s=>s.w===W),sign=x.add?'+':'',step=x.step||2.5,fmt=w=>w>0?sign+kg(w)+' kg':'bodyweight';
- const minR=at.length?Math.min(...at.map(s=>s.r)):x.lo,last=at.map(s=>s.r).join(', '),G=(w,mn,msg,tag='',easy=false)=>({w,r:easy?mn:x.hi,min:easy?null:Math.min(mn,x.hi),reps:Array(n).fill(easy?mn:x.hi),msg,tag});
- const fullTop=at.length>=x.s&&at.every(s=>s.r>=x.hi);
- if(isDeload())return G(W,Math.max(x.lo,minR-2),`Deload week: ${fmt(W)}, ${n} set${n>1?'s':''}, stop 2–3 reps short of failure. This is where your body catches up and grows.`,'Deload week: easy, controlled reps',true);
- if(low)return G(W,Math.max(x.lo,minR-1),`Drained day: same weight, 1 rep under your usual goal, stop 2 short of failure. Today is about showing up, not records.`,'Easy day: stop 2 reps short',true);
- if(!ls.some(s=>s.r>=x.lo)){
-  if(W>=step){const prev=pastSets(x.id).slice(0,-1).reverse().map(h=>h.filter(s=>s.w===W-step&&s.r>=x.lo)).find(h=>h.length);
-   const pr=prev?Math.min(x.hi,Math.min(...prev.map(s=>s.r))):x.lo;
-   return G(W-step,pr,prev?`${fmt(W)} didn't go well (${ls.map(s=>s.r).join(', ')}). That's normal after a jump. Back to ${fmt(W-step)} for ${pr} on every set like before, then the app tries ${fmt(W)} again. If your gym has 1.25 kg plates, a smaller jump helps.`:`No set reached ${x.lo} reps last time. Drop to ${fmt(W-step)}. Aim for ${x.hi}, at least ${x.lo} on every set.`,prev?`Back to ${fmt(W-step)} to rebuild, then retry ${fmt(W)}`:'Lighter this week, build back up')}
-  return G(W,x.lo,`No set reached ${x.lo} reps last time. Stay at ${fmt(W)}. Aim for ${x.hi}, at least ${x.lo} on every set.`,'Own the bottom of the range first')}
- if(fullTop&&at.every(s=>s.r>=x.hi+2))return G(W+2*step,x.lo,`Level up ×2. You blew past ${x.hi} on every set, so the weight was too easy. New weight ${fmt(W+2*step)}. Aim for ${x.hi}, at least ${x.lo} on every set.`,'Double level up: new weight');
- if(fullTop)return G(W+step,x.lo,`Level up. You hit ${x.hi} on every set last time. New weight ${fmt(W+step)}. Aim for ${x.hi}, at least ${x.lo} on every set.`,'Level up: new weight');
- const below=at.filter(s=>s.r<x.lo).length;
- if(W>step&&(at[0].r<x.lo||below*2>=at.length&&below>0||at.some(s=>s.r<x.lo-2)))return G(W-step,x.lo,`Last time ${fmt(W)} was too heavy (${last}). Drop to ${fmt(W-step)}. Aim for ${x.hi}, at least ${x.lo} on every set.`,'Lighter this week, build back up');
- const sl=stall(x,pastSets(x.id));
- if(sl)return G(sl.to,x.hi,`Plateau: 3 sessions at ${fmt(sl.W)} without progress. Reset to ${fmt(sl.to)} and hit ${x.hi} on every set, then build back past ${fmt(sl.W)}.`,`Plateau reset: lighter, then build past ${fmt(sl.W)}`);
- const srt=at.map(s=>s.r).sort((p,q)=>p-q),mid=srt[Math.floor(srt.length/2)];
- const R=Math.max(x.lo,Math.min(x.hi,minR+1));
- if(minR>=x.hi)return G(W,x.hi,`Last time: ${last} at ${fmt(W)}. You hit ${x.hi} on ${at.length} set${at.length>1?'s':''}. Now hit ${x.hi} on all ${n} and the weight goes up to ${fmt(W+step)} next time.`);
- return G(W,R,`Last time: ${last} at ${fmt(W)}. Goal: ${x.hi} on every set, which levels you up to ${fmt(W+step)} next time. Minimum to count as progress: ${R} on every set, 1 more than your weakest set.`);
+ const h=pastSets(x.id),H=h.length?h:[ls],o=copt(x,H),P=Coach.plan(H,o);if(!P)return null;
+ const out=(r,msg,tag,next)=>({w:P.w[0],ws:P.w,reps:r,msg,tag,next,kind:P.kind,o,txt:Coach.text({w:P.w,r},o)});
+ if(isDeload())return out(P.r.map(r=>Math.max(1,r-3)),`Deload week: ${/^(down|reset|back)$/.test(P.kind)?'a bit lighter':'same weight'}, fewer sets, stop 2–3 reps before you can't. This is where your body catches up and grows.`,'Deload week: easy, controlled reps','');
+ if(low)return out(P.r.map(r=>Math.max(1,r-2)),`Drained day: ${/^(down|reset|back)$/.test(P.kind)?'a bit lighter':'same weight'}, a bit fewer reps, stop 2 before you can't. Today is about showing up, not records.`,'Easy day: stop 2 reps short','');
+ return out(P.r,P.why,P.tag,P.next);
 }
 // jumps and shoulder prep: the reps stay the same, only the quality goes up. No "beat last time" here
 const FIXR={sqjump:'Same 5 reps every time. Jump higher, not more. If a jump gets lower, end the set.',skater:'Same reps every time. Go wider and push off faster, not more.',clappush:'Same reps every time. Push off harder, not more. If a rep gets slower, end the set.',pullapart:'Same reps every time. Slow and clean, no records here.',bander:'Same reps every time. Slow and clean, no records here.',taps:'Same reps every time. Keep your hips still, no records here.'};
@@ -849,8 +830,10 @@ function coachNotes(){
  if(ws.length>=2){const a=ws[0],b=ws[ws.length-1],wks=(ago(a.date)-ago(b.date))/7;if(wks>=1){const r=(b.kg-a.kg)/wks;
   out.push(`<b>Bulk:</b> ${r>=0?'+':''}${kg(Math.round(r*100)/100)} kg/week. ${r<0.2?'Too slow to build muscle. Add about 300 kcal a day (an extra shake or a bigger dinner).':r>0.75?'Faster than needed, so some of it is fat. Trim about 200 kcal a day.':'Right in the zone (0.25–0.5 kg/week). Keep eating like this.'}`)}}
  const seen=new Set();
- for(const p of P)for(const x of p.x){if(seen.has(x.id))continue;seen.add(x.id);const sl=stall(x,Object.values(logs).filter(e=>e&&e.ex===x.id&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>e.sets.filter(Boolean)));
-  if(sl)out.push(`<b>Plateau:</b> ${esc(x.n)} stuck at ${x.add?'+':''}${kg(sl.W)} kg for 3 sessions. Next time I'll drop you to ${x.add?'+':''}${kg(sl.to)} kg to build back past it.`)}
+ for(const p of P)for(const x of p.x){if(seen.has(x.id))continue;seen.add(x.id);if(K(x)!=='w')continue;const H=Object.values(logs).filter(e=>e&&e.ex===x.id&&!e.easy&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>e.sets.filter(Boolean));if(H.length<3)continue;
+  const o=copt(x,H),Q=Coach.plan(H,{...o,n:x.s,gap:0,easy:0});
+  if(Q&&Q.kind==='reset')out.push(`<b>Stuck:</b> ${esc(x.n)}, 3 workouts without one rep more. Next time you go a bit lighter (${esc(Coach.text(Q,o))}), then past it.`);
+  if(Q&&Q.kind==='stuck')out.push(`<b>Stuck:</b> ${esc(x.n)}, 3 workouts without one rep more. Rest 30–60 s longer between sets.`)}
  const g=groupStats(),mv=Object.values(g.out).flatMap(o=>o.list).sort((a,b)=>b.gain-a.gain).filter(m=>m.gain>0).slice(0,3);
  if(mv.length)out.push(`<b>Moving fastest:</b> ${mv.map(m=>esc(m.n)+' '+pct(m.gain)).join(', ')}.`);
  $('coach').innerHTML=`<h3>Coach notes</h3><ul>${out.map(o=>`<li>${o}</li>`).join('')}</ul>`;
@@ -884,11 +867,14 @@ function renderStage(){
  const unit=x.add?'+kg':'kg';
  let rows='';
  const pg=prog(x,ls);
- const miss=k==='w'?(e?.sets||[]).filter(Boolean).find(s=>s.r<x.lo&&s.w>=2.5):null,dropW=miss?miss.w-(x.step||2.5):null;
- const dropPrev=miss?pastSets(x.id).reverse().map(h=>h.filter(s=>s.w===dropW&&s.r>=x.lo)).find(h=>h.length):null,dropR=dropPrev?Math.min(x.hi,Math.min(...dropPrev.map(s=>s.r))):x.lo;
+ // the plan for every set, corrected by what he did so far today
+ const co=k==='w'?(pg?pg.o:copt(x)):null,sd0=!ls.length&&x.seed,rp=k==='r'&&!FIXR[x.id]?repPlan(x,ls):null;
+ const P0=k==='w'?(pg?{w:pg.ws,r:pg.reps,kind:pg.kind}:{w:Array(n).fill(sd0?.w??x.ref??(x.add?0:'')),r:Array(n).fill(sd0?.r??x.lo)}):null;
+ const LV=P0?Coach.live(P0,Array.from({length:n},(_,i)=>e?.sets?.[i]||null),{...co,skip:Array.from({length:n},(_,i)=>(e?.sk||[]).includes(i)),own:Array.from({length:n},(_,i)=>draft[x.id]?.[i]?.w!=null&&!draft[x.id][i].sf?.w)}):null;
+ if(rp){const D=e?.sets||[];let f=null;for(let i=0;i<n;i++){if(D[i])f=D[i].r<rp[i]?D[i].r:f;else if(f!=null)rp[i]=Math.min(rp[i],f)}}
  for(let i=0;i<n;i++){
   const s=e?.sets?.[i],dr=draft[x.id]?.[i],lp=ls[Math.min(i,ls.length-1)];
-  const w=s?s.w:(dr?.w??(dropW!=null?kg(dropW):pg?kg(pg.w):(lp?.w??x.ref??(x.add?0:'')))),r=s?s.r:(dr?.r??(dropW!=null?dropR:pg?pg.reps[i]:(FIXR[x.id]?Math.min(lp?.r??x.lo,x.hi):lp?.r??x.seed?.r??x.lo)));
+  const nw=LV?LV.w[i]:'',w=s?s.w:(dr?.w??(typeof nw==='number'?kg(nw):nw)),r=s?s.r:(dr?.r??(LV?LV.r[i]:FIXR[x.id]?Math.min(lp?.r??x.lo,x.hi):rp?rp[i]:x.seed?.r??x.lo));
   const cls='set'+(s?' done':'')+(k!=='w'?' t2':'');
   const tk=`<button class="tick" data-i="${i}" aria-label="${s?'Undo':'Log'} set ${i+1}">✓</button>`;
   if(!s&&(e?.sk||[]).includes(i)){rows+=`<div class="set t2 skp"><span class="sn">${i+1}</span><span class="clab">Skipped</span><button class="tick" data-i="${i}" aria-label="Undo skipped set ${i+1}">Undo</button></div>`;continue}
@@ -902,11 +888,10 @@ function renderStage(){
  const sw=base.alt?`<div class="swap"><button type="button" class="swb" data-swb="${esc(base.id)}" aria-haspopup="dialog" aria-label="Swap exercise"><span>${esc(swaps[base.id]>=0&&base.alt[swaps[base.id]]?(base.alt[swaps[base.id]].n||base.alt[swaps[base.id]]):base.n)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`:'';
  const lastTxt=last?`Last time · ${nice(last.date)} · ${ls.map(setTxt).join('  ')}`:'';
  const platesTxt=W=>{let side=(W-20)/2,left=side;const ps=[];for(const p of [20,15,10,5,2.5])while(left>=p-1e-9){ps.push(p);left-=p}return (left>1e-9?'Closest: ':'')+'Each side '+kg(side-left)+' kg'+(ps.length?' = '+ps.map(kg).join(' + '):'')+' · bar 20 kg'};
- const goal=pg?`${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`:(x.seed&&!ls.length?(x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`Bodyweight × ${n} × ${x.seed.r}`):'');
- const nxt=pg?(x.add?'+':'')+kg(pg.w+(x.step||2.5))+' kg':'',stretch=pg&&pg.min!=null?`Hit it on every set → ${nxt} next time`+(pg.min<pg.r?` · minimum ${pg.min}`:''):'';
- const tag=miss&&(doneN(x)<n)?`Set fell short: rest drop to ${dropW>0?(x.add?'+':'')+kg(dropW)+' kg':'bodyweight'} × ${dropR}`:(pg?.tag||'');
+ const goal=pg?pg.txt:(x.seed&&!ls.length?(x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`Bodyweight × ${n} × ${x.seed.r}`):'');
+ const fix=LV&&doneN(x)<n?LV.note:'',stretch=!fix&&pg?pg.next:'',tag=fix?'':(pg?.tag||'');
  const restTxt=x.rest?`rest ${mmss(x.rest)}`:(k==='t'?'timed':'no rest, go straight on');
- const hint=miss&&(doneN(x)<n)?`That set fell under ${x.lo} reps, so the rest drop to ${dropW>0?(x.add?'+':'')+kg(dropW)+' kg':'bodyweight'}. Aim for ${dropR}+.`:hintFor(x,last);
+ const hint=hintFor(x,last);
  let wuh='';
  if(x.wu&&pg&&K(x)==='w'&&doneN(x)===0){
   const W=pg.w,ws=wuSets(x,W),st0=wu[x.id];
@@ -919,11 +904,11 @@ function renderStage(){
  }
  const gymDone=x.later&&L.filter(y=>!y.later).every(y=>doneN(y)>=nSets(y));
  st.innerHTML=heavyNote+(x.later?`<div class="card fin" style="margin-bottom:10px"><h2>${gymDone?'Gym workout done ✓':'Later today'}</h2><p>${gymDone?'Nice. Eat, recover, and do this one later in the day.':'Finish the gym part first. This one is for later.'}</p>${gymDone?`<button class="skiprun" data-a="skiprun">Skip the run today</button><small class="skipwhy">Still sore or wiped? Skipping is fine. It's saved in History.</small>`:''}</div>`:'')+`<div class="card ex"><div class="meta"><span>${idx+1} of ${L.length}</span><b>${n} × ${esc(x.r)}</b><span>${restTxt}</span></div>
-<h2>${esc(x.n)}</h2>${goal?`<div class="goal"><span>Today's goal</span>${x.bar&&pg&&pg.w>20?`<b class="pltap" role="button" tabindex="0" aria-expanded="false">${esc(goal)}</b><small class="plates" hidden>${esc(platesTxt(pg.w))}</small>`:`<b>${esc(goal)}</b>`}${tag?`<i class="gtag">${esc(tag)}</i>`:''}${stretch?`<em>${esc(stretch)}</em>`:''}${lastTxt?`<small>${esc(lastTxt)}</small>`:''}</div>`:(lastTxt?`<div class="last">${esc(lastTxt)}</div>`:'')}${wuh}<p class="cue">${esc(x.cue)}</p>${hint?(goal?`<details class="why"><summary>Why this goal?</summary><p class="hint">${esc(hint)}</p></details>`:`<div class="hint">${esc(hint)}</div>`):''}${sw}
-<div class="sets">${rows}</div>
+<h2>${esc(x.n)}</h2>${goal?`<div class="goal${goal.length>30?' long':''}"><span>Today's goal</span>${x.bar&&pg&&pg.w>20?`<b class="pltap" role="button" tabindex="0" aria-expanded="false">${esc(goal)}</b><small class="plates" hidden>${esc(platesTxt(pg.w))}</small>`:`<b>${esc(goal)}</b>`}${tag?`<i class="gtag">${esc(tag)}</i>`:''}${stretch?`<em>${esc(stretch)}</em>`:''}${lastTxt?`<small>${esc(lastTxt)}</small>`:''}</div>`:(lastTxt?`<div class="last">${esc(lastTxt)}</div>`:'')}${wuh}<p class="cue">${esc(x.cue)}</p>${hint?(goal?`<details class="why"><summary>Why this goal?</summary><p class="hint">${esc(hint)}</p></details>`:`<div class="hint">${esc(hint)}</div>`):''}${sw}
+${fix?`<p class="ptfix" role="status"><b>PT:</b> ${esc(fix)}</p>`:''}<div class="sets">${rows}</div>
 <div class="nav2"><button data-a="prev"${idx===0?' disabled':''}>← Prev</button><button class="pri" data-a="next">${(()=>{const j=nextOpen(L,idx);return j===L.length||j===idx||(L[j].later&&!x.later)?'Finish':'Next: '+esc(L[j].n)})()}</button></div></div>`;
 }
-function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(!ls.length&&x.seed)return x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`${n} × ${x.seed.r}`;if(FIXR[x.id])return `${n} × ${x.r}`;if(K(x)==='r')return `${n} × ${ls.length?Math.max(...ls.map(s=>s.r)):x.r}`;const pg=prog(x,ls);if(pg)return `${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
+function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(!ls.length&&x.seed)return x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`${n} × ${x.seed.r}`;if(FIXR[x.id])return `${n} × ${x.r}`;if(K(x)==='r')return ls.length?repTxt(n,repPlan(x,ls)):`${n} × ${x.r}`;const pg=prog(x,ls);if(pg)return pg.txt;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
 function renderList(){
  $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+realN(x)+'/'+n}</span></button>${x.extra&&!d?`<button class="lx" data-xrm="${esc(x.id)}" aria-label="Remove ${esc(x.n)}">✕</button>`:''}</li>`}).join('')+(sess()?.home?'<li class="ladd"><button id="addx">+ Add an exercise</button></li>':'');
 }
@@ -1210,12 +1195,13 @@ function catchUp(){try{if(DAY!==TODAY||!sess()&&PLAN[new Date().getDay()][1])ret
 function doSkip(){closeM();const k='skip__'+TODAY;logs[k]={type:'skip',date:TODAY,s:sid,t:Date.now()};stopTimer();lsSave();push(k);render();scrollTo(0,0)}
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('modal').hidden)closeM()});
 $('shead').addEventListener('click',ev=>{if(ev.target.id==='skipbtn')askSkip();if(ev.target.id==='backgym'||ev.target.id==='backhome'){const g=sess().home||sid,h=ev.target.id==='backhome';where[g]=h?'h':'g';sid=h?'h_'+g:g;const L=exs();idx=L.findIndex(x=>doneN(x)<nSets(x));if(idx<0)idx=L.length;saveState();render();return}const a=ev.target.closest('[data-a]')?.dataset.a;if(a==='equip')askEquip(false);if(a==='fullsess'){quick=false;saveState();render()}if(a==='cux'){try{localStorage.setItem('gym_cu_x',TODAY)}catch(e){}render()}if(a==='cugo'){sid=ev.target.dataset.g;idx=0;quick=false;saveState();render();scrollTo(0,0)}if(ev.target.closest('[data-a="go-low"]')){low=true;ready='low';saveState();render()}});
+const typed={};
 function tick(i){
  ensureAudio();
  const L=exs(),x=L[idx];if(!x)return;const k=key(x.id),kind=K(x);
  const e=logs[k]?{...logs[k],sets:[...(logs[k].sets||[])]}:{date:DAY,s:sid,ex:x.id,n:x.n,sets:[]};
  e.sk=(e.sk||[]).filter(j=>!e.sets[j]);
- if(e.sets[i]){const o=e.sets[i];if(kind==='w'||kind==='r')(draft[x.id]=draft[x.id]||[])[i]={r:String(o.r),...(o.w!=null?{w:kg(o.w)}:{})};e.sets[i]=null}
+ if(e.sets[i]){const o=e.sets[i];if(kind==='w'||kind==='r'){const ty=typed[k+':'+i]||{};(draft[x.id]=draft[x.id]||[])[i]={r:String(o.r),...(o.w!=null?{w:kg(o.w)}:{}),sf:{w:!ty.w,r:!ty.r}}}e.sets[i]=null}
  else if(e.sk.includes(i))e.sk=e.sk.filter(j=>j!==i);
  else if((kind==='w'||kind==='r')&&num($('r'+i)?.value)===0){
   e.sk.push(i);logs[k]=e;if(draft[x.id])delete draft[x.id][i];
@@ -1228,6 +1214,8 @@ function tick(i){
   else{const r=num($('r'+i)?.value);if(!(r>0)){$('r'+i)?.focus();return}
    set={r};if(kind==='w'){const w=num($('w'+i)?.value);set.w=isNaN(w)?0:w}}
   e.sets[i]=set;
+  // remember which numbers he typed himself. The PT's own numbers in the other sets may change again
+  {const q=draft[x.id]?.[i]||{};typed[k+':'+i]={w:q.w!=null&&!q.sf?.w,r:q.r!=null&&!q.sf?.r};(draft[x.id]||[]).forEach((z,j)=>{if(j===i||!z?.sf)return;if(z.sf.w)delete z.w;if(z.sf.r)delete z.r;delete z.sf})}
   const n=nSets(x);logs[k]=e;const all=doneN(x)>=n;
   const tk=k+':'+i,same=tFor===tk&&tEnd>Date.now();
   logs[k]=e;const nx=all?nextOpen(L,idx):idx;
@@ -1273,7 +1261,7 @@ $('stage').addEventListener('click',ev=>{
  if(t.dataset.a==='next'){const L=exs(),j=nextOpen(L,idx);idx=j===idx?L.length:j;saveState();render();$('stage').scrollIntoView({block:'start',behavior:'smooth'})}
 });
 $('stage').addEventListener('input',ev=>{const f=ev.target.dataset.f;if(!f)return;const x=exs()[idx];const i=+ev.target.dataset.i;
- const d=draft[x.id]=draft[x.id]||[];d[i]={...(d[i]||{}),[f]:ev.target.value}});
+ const d=draft[x.id]=draft[x.id]||[];d[i]={...(d[i]||{}),[f]:ev.target.value,...(d[i]?.sf?{sf:{...d[i].sf,[f]:false}}:{})}});
 function swOpen(bid){const base=P.flatMap(q=>q.x).find(x=>x.id===bid);if(!base?.alt)return;let sh=$('swsheet');
  if(!sh){sh=document.createElement('div');sh.id='swsheet';sh.hidden=true;sh.innerHTML='<div class="sh" role="dialog" aria-modal="true" aria-labelledby="swh"><div class="grab"></div><h3 id="swh">Swap exercise</h3><div role="radiogroup" id="swl"></div></div>';document.body.appendChild(sh);
   sh.addEventListener('click',e=>{if(sh.dataset.dragged)return;const o=e.target.closest('.opt');if(o){swaps[sh.dataset.b]=+o.dataset.j;saveState();swClose();render();return}if(e.target===sh)swClose()});

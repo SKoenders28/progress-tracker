@@ -1,6 +1,6 @@
 // Keeps the app working in the gym without signal.
-const C = 'ptf-v3';
-const SHELL = ['./', './index.html', './manifest.json', '../friends.js', '../icon3-192.png', '../icon3-512.png', '../apple-touch-icon3.png'];
+const C = 'ptf-v5';
+const SHELL = ['./', './index.html', './manifest.json', '../friends.js', '../coach.js', '../icon3-192.png', '../icon3-512.png', '../apple-touch-icon3.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ptf-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const timeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('slow')), ms))]);

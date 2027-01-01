@@ -76,6 +76,7 @@ main{padding:16px 0 220px}
 .card h3{font-size:28px;margin:4px 0 8px}
 .goal{background:var(--soft);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
 .goal .g{font-family:"Barlow Condensed";font-weight:700;font-size:26px;color:var(--acc);line-height:1.1}
+.ptfix{background:var(--soft);border-left:3px solid var(--acc);border-radius:0 12px 12px 0;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.4}.ptfix[hidden]{display:none}
 .cue{color:var(--mute);font-size:14px;margin:0 0 10px}
 .set{display:grid;grid-template-columns:22px 1fr 1fr 52px;gap:8px;align-items:center;margin-top:8px}
 .set .n{font-family:"Barlow Condensed";font-size:22px;font-weight:700;color:var(--mute)}
@@ -292,6 +293,7 @@ header{padding-top:calc(12px + env(safe-area-inset-top))!important}</style><body
 <script>window.PT_LIVE=1</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="../friends.js"></script>
+<script src="../coach.js"></script>
 <script>
 const LOGO='<svg class="hlogo" aria-hidden="true"><use href="#tpl"/></svg>Progress Tracker<b>.</b>';
 const LIVE=!!window.PT_LIVE;
@@ -801,7 +803,11 @@ const headStop=(day,t)=>(backHead(day)||headFight(day))&&!/headache/.test(t)?' S
 const inFight=()=>fightDays()===0&&!!st.inj&&st.inj.d===TODAY;
 function headBox(){return headFight()?`<div class="shn hf"><b>You had a head knock, and your fight is ${inDays(fightDays())}</b><p><em>PT:</em> ${HF_TXT}</p><div class="yn2${st.inj&&st.inj.lvl==='head'&&!inFight()?' y1':''}"><button data-hf="no">I\u2019m not fighting</button>${st.inj&&st.inj.lvl==='head'?(inFight()?'<button data-hf="in">It happened in the fight</button>':''):'<button data-hf="ok">A doctor cleared me for the fight</button>'}</div></div>`:''}
 // he's better: remember what it was, so the first days back stay easy
-function clearInj(){const I=st.inj;if(!I)return '';st.inj=null;if(I.d===TODAY&&I.lvl!=='head')return 'Back to your plan';if(I.lvl==='head'){st.headD=I.d;st.headOk=TODAY;return 'Good. No sparring for a week.'}
+// past injuries, so they can show up under Body for a friend (only if he shares it)
+function injLog(end){const I=st.inj;if(!I)return;const L=st.injs=st.injs||[],l=L[L.length-1],open=l&&!l.b?l:null;
+ if(end){if(open){if(open.a===TODAY)L.pop();else open.b=TODAY}else if(I.d!==TODAY)L.push({area:I.area,lvl:I.lvl,a:I.d,b:TODAY});return}
+ if(open&&open.area===I.area)open.lvl=I.lvl;else{if(open)open.b=TODAY;L.push({area:I.area,lvl:I.lvl,a:I.d})}}
+function clearInj(){const I=st.inj;if(!I)return '';injLog(1);st.inj=null;if(I.d===TODAY&&I.lvl!=='head')return 'Back to your plan';if(I.lvl==='head'){st.headD=I.d;st.headOk=TODAY;return 'Good. No sparring for a week.'}
  if(I.lvl==='bad'){st.softD=TODAY;st.softA=I.area;return 'Nice. No sparring for the first 3 days back.'}return 'Nice. Back to the normal plan.'}
 const monday=day=>add(day,-((dow(day)+6)%7));
 // weeks in a row he lifted before this one. A week without lifting, an easy week or the weeks around a fight start the count again
@@ -1472,7 +1478,7 @@ $('sheet').addEventListener('click',e=>{
   render();return}
  const ia=e.target.closest('[data-ia]');if(ia){st.injA=ia.dataset.ia;injSheet();return}
  const il=e.target.closest('[data-il]');if(il){st.injL=il.dataset.il;injSheet();return}
- if(e.target.closest('#injsave')){if(st.inj&&st.inj.lvl==='head'&&st.injL!=='head'){headSheet();return}if((st.injL||'niggle')!=='niggle')leave();st.inj={area:st.injA||'knee',lvl:st.injL||'niggle',d:TODAY};close();st.quick=false;rePick();showToday();return}
+ if(e.target.closest('#injsave')){if(st.inj&&st.inj.lvl==='head'&&st.injL!=='head'){headSheet();return}if((st.injL||'niggle')!=='niggle')leave();st.inj={area:st.injA||'knee',lvl:st.injL||'niggle',d:TODAY};injLog();close();st.quick=false;rePick();showToday();return}
  if(e.target.closest('#injbetter')){if(st.inj.lvl==='head'){headSheet();return}const t=clearInj();close();rePick();showToday();toast(t);return}
  if(e.target.closest('#findo')){close();st.idx=openIdx();$('today').hidden=true;$('app').hidden=false;st.tab='train';render();scrollTo(0,0);return}
  if(e.target.closest('#finany')){close();finish(1);return}
@@ -1566,11 +1572,26 @@ $('todaybtn').onclick=()=>{close();st.pick=st.pick||recommend(TODAY);showToday()
 
 // ---------- train ----------
 function defReps(e,k=0){const x=EX[e.id];if(!x.lo)return '';const p=st.prog[e.id],r0=parseInt(e.r)||x.lo;if(/fast/.test(e.r||'')||e.light||!p||!p.reps.length)return r0;
- if(x.t==='bw'){const r=p.reps[k]??p.reps[p.reps.length-1];return cameBack(e.id)?Math.max(1,Math.floor(r*0.85)):r}
- return Math.min(x.hi,Math.min(...p.reps)+1)}
+ if(x.t==='bw'){const r=p.reps[k]??p.reps[p.reps.length-1];return cameBack(e.id)?Math.max(1,Math.floor(r*0.85)):k<p.reps.length&&!x.r&&!e.r&&r<x.hi?r+1:r}
+ return Math.max(x.lo,Math.min(x.hi,Math.min(...p.reps)+1))}
 const KBS=[4,6,8,10,12,14,16,20,24,28,32,36,40,44,48];
 function kbOnly(){const k=KIT();return !!k&&k.includes('kb')&&!k.includes('db')}
-function goalOf(id,e){let g=goalOf0(id,e);if(g&&g.w>0&&!e.light&&!st.prog[id]&&softTxt(TODAY)){const x=EX[id],w=Math.max(x.step,Math.floor(g.w*0.85/x.step)*x.step);if(w<g.w)g={...g,w,txt:g.txt.replace(g.w+' kg',w+' kg'),sub:`First week back after your injury, so start lighter than your usual ${x.t==='wb'?'+':''}${g.w} kg.`}}if(g&&kbOnly()&&typeof g.w==='number'&&g.w>0&&EX[id].t==='w'&&(EX[id].need||[]).some(n=>/kb/.test(n))){const w2=KBS.filter(v=>v<=g.w).pop()||4;if(w2!==g.w)return {...g,w:w2,txt:g.txt.replace(g.w+' kg',w2+' kg')}}return g}
+// the PT's rules live in coach.js, shared with Sebas's app. Here: what it needs to know about one exercise
+function copt(id,e){const x=EX[id],n=e.s||x.s;return {lo:x.lo,hi:x.hi,s:Math.min(n,x.s||n),n,step:x.step||2.5,add:x.t==='wb'?1:0,bw:parseFloat(String(st.ans.bw||'').replace(',','.'))||75,...(e.light||softTxt(TODAY)||cameBack(id)?{light:1}:{}),...(cameBack(id)?{gap:Math.max(21,since(st.logs.filter(l=>l.id===id&&l.d<TODAY).map(l=>l.d).sort().pop()||TODAY,TODAY)),gapTxt:'You had some time off'}:{}),...(x.t==='w'&&kbOnly()&&(x.need||[]).some(n=>/kb/.test(n))?{rack:KBS}:{})}}
+// his past workouts of this exercise, set by set, oldest first. Today's own workout doesn't count yet
+function histOf(id,p){const H=liftNotes(id).filter(n=>n.d<TODAY||(n.d===TODAY&&(!st.pick||n.w!==st.pick.id||st.ending))).map(n=>realSets(id,parseSets(n.txt)));
+ return H.length?H:[p.reps.map(r=>({w:p.w,r}))]}
+// kg and reps for every set today, corrected by what he did so far
+function setsNow(e,key){const x=EX[e.id],g=goalOf(e.id,e),n=e.s,w0=g?g.w:(st.prog[e.id]||{}).w??'',P0=g&&g.P?{w:g.P.w,r:g.P.r}:{w:Array(n).fill(w0),r:Array.from({length:n},(_,k)=>defReps(e,k))},num=v=>parseFloat(String(v??'').replace(',','.'));
+ const D=Array.from({length:n},(_,i)=>{const id=key+'_'+i,v=st.vals[id]||{};if(!st.done[id]||st.done[id]==='skip')return null;const w=num(v.w??P0.w[i]),r=num(v.r??P0.r[i]);return r>0?{w:x.t==='wb'&&isNaN(w)?0:w,r}:null}),K=Array.from({length:n},(_,i)=>key+'_'+i),F={skip:K.map(k=>st.done[k]==='skip'),own:K.map(k=>(st.vals[k]||{}).w!=null&&!((st.vals[k]||{}).sf||{}).w)};
+ if(['w','wb'].includes(x.t)&&x.lo&&!e.low&&!/fast/.test(e.r||''))return Coach.live({...P0,kind:g&&g.P?g.P.kind:''},D,{...(g&&g.o||copt(e.id,e)),...F});
+ if(x.t==='bw'&&x.lo&&!/fast/.test(e.r||'')){const r=P0.r.slice();let f=null;for(let i=0;i<n;i++){if(D[i])f=D[i].r<r[i]?D[i].r:f;else if(f!=null)r[i]=Math.min(r[i],f)}return {w:P0.w,r,note:''}}
+ return {w:P0.w,r:P0.r,note:''}}
+// a set was ticked or unticked: fill in the sets that are left
+function fillSets(){const c=document.querySelector('.slide .card');if(!c)return;const t=c.querySelector('[data-set]');if(!t)return;const e=dayL(st.pick)[st.idx]?.[0];if(!e||'x'+e.id!==t.dataset.set.replace(/_\d+$/,''))return;const q=setsNow(e,'x'+e.id);
+ c.querySelectorAll('input[data-k]').forEach(i=>{const k=i.dataset.k,n=+k.split('_').pop();if(st.done[k]||(st.vals[k]||{})[i.dataset.f]!=null)return;const v=(i.dataset.f==='w'?q.w:q.r)[n];if(EX[e.id].tm)return;if(EX[e.id].lo||i.dataset.f==='w')i.value=v??''});
+ const open=Array.from({length:e.s},(_,i)=>!st.done['x'+e.id+'_'+i]).some(Boolean),f=c.querySelector('.ptfix');if(f){f.hidden=!q.note||!open;f.innerHTML=q.note?'<b>PT:</b> '+esc(q.note):''}}
+function goalOf(id,e){let g=goalOf0(id,e);if(g&&g.w>0&&!e.light&&!st.prog[id]&&softTxt(TODAY)){const x=EX[id],w=Math.max(x.step,Math.floor(g.w*0.85/x.step)*x.step);if(w<g.w)g={...g,w,txt:g.txt.replace(g.w+' kg',w+' kg'),sub:`First week back after your injury, so start lighter than your usual ${x.t==='wb'?'+':''}${g.w} kg.`}}if(g&&!g.P&&kbOnly()&&typeof g.w==='number'&&g.w>0&&EX[id].t==='w'&&(EX[id].need||[]).some(n=>/kb/.test(n))){const w2=KBS.filter(v=>v<=g.w).pop()||4;if(w2!==g.w)return {...g,w:w2,txt:g.txt.replace(g.w+' kg',w2+' kg')}}return g}
 function goalOf0(id,e){
  const x=EX[id];if(!['w','wb'].includes(x.t))return null;
  const p=st.prog[id],N=st.ans.nums||{},s=e.s,rng=x.lo+'–'+x.hi,rir=x.rir===0?'last set close to failure':`stop with ${x.rir} rep${x.rir>1?'s':''} left`;
@@ -1579,9 +1600,8 @@ function goalOf0(id,e){
  if(id==='pullw'&&!p&&puNow()>=8)return {w:x.step,txt:`+${x.step} kg × ${s} × ${rng}`,sub:'You get 8 clean pull-ups in every set now, so start adding weight.'};
  if(e.light){const l=lastLight(id),w=l??(p&&p.w>0?Math.floor(p.w*0.8/x.step)*x.step:null);if(w>0)return {w,txt:`${kgS(w)} × ${s} × ${rng}`,sub:l?'Same as your last light day. Keep it easy, today is not for records.':'Lighter than normal. Keep it easy, today is not for records.'}}
  if(p&&p.w>0&&cameBack(id)){const bw=parseFloat(st.ans.bw)||75,w=Math.max(0,Math.floor((x.t==='wb'?(p.w+bw)*0.9-bw:p.w*0.85)/x.step)*x.step);return {w,txt:`${kgS(w)} × ${s} × ${rng}`,sub:`${softTxt(TODAY)?'First week back after your injury':'You had some weeks off'}, so start lighter than your ${kgS(p.w)}. You\u2019ll be back there soon.`}}
- if(p&&p.miss>=2){const w=Math.max(0,Math.round(p.w*0.925/x.step)*x.step);return {w,txt:`${kgS(w)} × ${s} × ${rng}`,sub:`Reps dropped below ${x.lo} twice: weight down a little to reset. Build back up from here.`}}
- if(p){const up=p.reps.length>=s&&p.reps.every(r=>r>=x.hi);const w=up?p.w+x.step:p.w;
-  return {w,txt:`${kgS(w)} × ${s} × ${rng}`,sub:up?`You hit ${x.hi} on every set last time → up ${x.step} kg. ${rir[0].toUpperCase()+rir.slice(1)}.`:`Same weight, beat last time${p.reps.length?' ('+p.reps.join(', ')+')':''}. ${rir[0].toUpperCase()+rir.slice(1)}.`}}
+ if(p&&p.reps.length){const o=copt(id,e),P=Coach.plan(histOf(id,p),o);if(P)return {w:P.w[0],P,o,txt:Coach.text(P,o),sub:`${P.why} ${rir[0].toUpperCase()+rir.slice(1)}.`}}
+ if(p)return {w:p.w,txt:`${kgS(p.w)} × ${s} × ${rng}`,sub:`${rir[0].toUpperCase()+rir.slice(1)}.`};
  if(id==='dbpress'&&N.oh&&OHK()==='db'){const n=N.oh,orm=e1rm(n.w,n.r);let w=Math.max(0,Math.floor(orm/(1+(x.lo+(x.rir||0))/30)/x.step)*x.step);if(n.r>=x.lo&&n.r<=x.hi)w=Math.min(w,n.w);return {w,txt:`${w} kg × ${s} × ${rng}`,sub:`From your ${n.w} kg dumbbells × ${n.r}. ${rir[0].toUpperCase()+rir.slice(1)}.`}}
  if(x.t==='wb'&&x.num&&N[x.num]&&N[x.num].w===0&&N[x.num].r<x.lo){const r=N[x.num].r;return {w:0,txt:`Bodyweight × ${s} × ${Math.max(2,r-1)}–${r}`,sub:`From your ${r} reps. Add a rep when you can; once you hit ${x.lo} on every set, start adding weight.`}}
  const nk=x.num&&id===e.id&&!e.swapped?x.num:(e.swapped&&!anyBar()&&['sq','rd'].includes(EX[e.swapped].num)&&x.t==='w'?EX[e.swapped].num:null);
@@ -1595,12 +1615,13 @@ function goalOf0(id,e){
 const PAIR=new Set(['dbpress','incdb','dbflat','csrow','bss','stepup','revlunge','dbrdl','hammer','curl','latr','calfst','farmer']);
 function card(e,key,restAfter,partner){
  const edit=EDITABLE.includes(st.pick.id)&&e.src?`<button class="edb" data-edit="${e.src.join(',')}" aria-label="Edit ${esc(EX[e.id].n)}">Edit</button>`:'';
- const x=EX[e.id],g=goalOf(e.id,e),r=e.r||x.r||x.lo+'–'+x.hi,kg=['w','wb'].includes(x.t)||!!x.kg,g0=g||{w:(st.prog[e.id]||{}).w??''};
+ const x=EX[e.id],g=goalOf(e.id,e),r=e.r||x.r||x.lo+'–'+x.hi,kg=['w','wb'].includes(x.t)||!!x.kg;
+ const now=setsNow(e,key),open=Array.from({length:e.s},(_,i)=>!st.done[key+'_'+i]).some(Boolean);
  const sets=Array.from({length:e.s},(_,i)=>{const id=key+'_'+i,on=!!st.done[id],v=st.vals[id]||{};
   const rest=i<e.s-1?(partner?0:x.rest):restAfter;
   if(st.done[id]==='skip')return `<div class="set skp"><span class="n">${i+1}</span><span class="sktx">Skipped</span><button class="tick" data-set="${id}" data-ex="${e.id}" data-rest="0" aria-pressed="true" aria-label="Undo skipped set">Undo</button></div>`;
-  return `<div class="set ${kg?'':'nokg'} ${on?'done':''}"><span class="n">${i+1}</span>${kg?`<label class="v"><small>${x.t==='wb'?'+kg':PAIR.has(e.id)?'kg each':'kg'}</small><input data-k="${id}" data-f="w" inputmode="decimal" value="${v.w??g0.w}" placeholder="–"${on?' readonly tabindex="-1"':''}></label>`:''}<label class="v"><small>${x.tm?'seconds':x.t==='t'?'time':'reps'}</small>${x.t==='t'&&!x.tm?`<span>${r}</span>`:`<input data-k="${id}" data-f="r" inputmode="numeric" value="${v.r??(x.tm?tmDef(e.id):defReps(e,i))}" placeholder="${r}"${on?' readonly tabindex="-1"':''}>`}</label><button class="tick" data-set="${id}" data-ex="${e.id}" data-rest="${rest}" ${e.light?'data-lt="1" ':''}${e.r?`data-er="${esc(e.r)}" `:''}data-name="${esc(partner?EX[partner].n:x.n)}" aria-pressed="${on}" aria-label="Done">✓</button></div>`}).join('');
- return `<div class="card">${edit}<div class="meta"><b>${e.s>1?e.s+' × ':''}${r}</b>${x.rest&&!partner?` · rest ${Math.floor(x.rest/60)}:${String(x.rest%60).padStart(2,'0')}`:''}${x.t==='p'?' · power: fast, fresh, no grinding':''}</div><h3>${x.n}</h3>${e.light?`<div class="swp">Light today: ${esc(nowMods(st.pick).legsWhy||'recovery')}</div>`:''}${g?`<div class="goal"><div class="g">${g.txt}</div>${g.sub}</div>`:''}<p class="cue">${e.opt?'<b>Optional.</b> Not feeling it? Just finish the workout. ':''}${x.cue}</p>${sets}</div>`;
+  return `<div class="set ${kg?'':'nokg'} ${on?'done':''}"><span class="n">${i+1}</span>${kg?`<label class="v"><small>${x.t==='wb'?'+kg':PAIR.has(e.id)?'kg each':'kg'}</small><input data-k="${id}" data-f="w" inputmode="decimal" value="${v.w??now.w[i]??''}" placeholder="–"${on?' readonly tabindex="-1"':''}></label>`:''}<label class="v"><small>${x.tm?'seconds':x.t==='t'?'time':'reps'}</small>${x.t==='t'&&!x.tm?`<span>${r}</span>`:`<input data-k="${id}" data-f="r" inputmode="numeric" value="${v.r??(x.tm?tmDef(e.id):now.r[i])}" placeholder="${r}"${on?' readonly tabindex="-1"':''}>`}</label><button class="tick" data-set="${id}" data-ex="${e.id}" data-rest="${rest}" ${e.light?'data-lt="1" ':''}${e.r?`data-er="${esc(e.r)}" `:''}data-name="${esc(partner?EX[partner].n:x.n)}" aria-pressed="${on}" aria-label="Done">✓</button></div>`}).join('');
+ return `<div class="card">${edit}<div class="meta"><b>${e.s>1?e.s+' × ':''}${r}</b>${x.rest&&!partner?` · rest ${Math.floor(x.rest/60)}:${String(x.rest%60).padStart(2,'0')}`:''}${x.t==='p'?' · power: fast, fresh, no grinding':''}</div><h3>${x.n}</h3>${e.light?`<div class="swp">Light today: ${esc(nowMods(st.pick).legsWhy||'recovery')}</div>`:''}${g?`<div class="goal"><div class="g">${g.txt}</div>${g.sub}</div>`:''}<p class="cue">${e.opt?'<b>Optional.</b> Not feeling it? Just finish the workout. ':''}${x.cue}</p><p class="ptfix" role="status"${now.note&&open?'':' hidden'}>${now.note?'<b>PT:</b> '+esc(now.note):''}</p>${sets}</div>`;
 }
 const LOUD=new Set(['broad','box','jumpsq','jumplunge']);
 function swapWhy(orig){const x=EX[orig];if(st.ans.quiet&&LOC()==='home'&&LOUD.has(orig))return 'quiet';if(injHit(orig))return (injE().soft?'goes easy on your ':'protects your injured ')+INJ[injE().area].n.toLowerCase();for(const h of hurtKeys())if(DROP[h]&&DROP[h].includes(orig))return 'protects your '+({knee:'knees',back:'lower back',shoulder:'shoulders',wrist:'wrists',shin:'shins',ankle:'ankle',hip:'hip',ribs:'ribs',elbow:'elbow',neckx:'neck'}[h]||h);if(st.inj&&st.inj.lvl!=='head')for(const h of INJ[st.inj.area].k)if(x.hurt&&x.hurt[h])return 'protects your injured '+INJ[st.inj.area].n.toLowerCase();for(const h of st.ans.hurt||[])if(x.hurt&&x.hurt[h])return {knee:'easier on your knees',back:'easier on your lower back',shoulder:'easier on your shoulders',wrist:'easier on your wrists',shin:'easier on your shins'}[h];return "your gym doesn't have the kit for it"}
@@ -1635,7 +1656,7 @@ function render(){
  h+=`<button class="big" id="fin" style="margin-top:8px">Finish workout</button>`;
  m.innerHTML=h;
 }
-$('main').addEventListener('input',e=>{const k=e.target.dataset.k;if(k){(st.vals[k]=st.vals[k]||{})[e.target.dataset.f]=e.target.value}});
+$('main').addEventListener('input',e=>{const k=e.target.dataset.k;if(k){const v=st.vals[k]=st.vals[k]||{};v[e.target.dataset.f]=e.target.value;if(v.sf)v.sf[e.target.dataset.f]=false}});
 $('main').addEventListener('click',e=>{
  if(e.target.closest('#chg2'))return changeSheet();
  const cd=e.target.closest('.cd[data-d]');if(cd){const el=$('day-'+cd.dataset.d);if(!el)return;const dt=el.closest('details');if(dt&&!dt.open){dt.open=true;histOpen.add(dt.dataset.m)}el.scrollIntoView({block:'start',behavior:'smooth'});return}
@@ -1657,7 +1678,10 @@ $('main').addEventListener('click',e=>{
  if(t){const sk0=t.dataset.set,ri=t.closest('.set').querySelector('[data-f="r"]');
   if(st.done[sk0]==='skip'){delete st.done[sk0];render();return}
   if(!st.done[sk0]&&ri&&ri.value.trim()!==''&&parseFloat(ri.value.replace(',','.'))===0){st.done[sk0]='skip';if(st.vals[sk0])delete st.vals[sk0].r;render();if(tEnd>Date.now()){const nb=document.querySelector('[data-set][aria-pressed="false"]');if(nb)$('tlabel').textContent='Rest · then set '+(+nb.dataset.set.split('_').pop()+1);else $('tlabel').textContent='Rest · next: '+nextName([...document.querySelectorAll('[data-set]')].pop())}autoNext();return}
-  const on=!st.done[t.dataset.set];st.done[t.dataset.set]=on;if(on){const v=st.vals[sk0]={...st.vals[sk0]};t.closest('.set').querySelectorAll('input').forEach(i=>{if(i.value.trim()!=='')v[i.dataset.f]=i.value});v.lt=t.dataset.lt?1:0;v.er=t.dataset.er||''}if(!on&&st.redoing&&!Object.values(st.done).some(Boolean)){endRedo();dropWk(TODAY,st.pick.id);toast('Nothing ticked, so it\u2019s off your calendar')}t.setAttribute('aria-pressed',on);t.closest('.set').classList.toggle('done',on);t.closest('.set').querySelectorAll('input').forEach(i=>{i.readOnly=on;if(on){i.tabIndex=-1;i.blur()}else i.removeAttribute('tabindex')});if(on&&+t.dataset.rest&&!(tEnd>Date.now()&&tFor===t.dataset.set)){tFor=t.dataset.set;timer(+t.dataset.rest,t)}const pl=document.querySelector('.pli.on i');if(pl){const S=[...document.querySelectorAll('.slide [data-set]')].map(b=>st.done[b.dataset.set]),d=S.filter(v=>v&&v!=='skip').length,z=S.filter(v=>v==='skip').length;pl.textContent=cntTxt(d,z,S.length);pl.closest('.pli').classList.toggle('done',d>0&&d+z===S.length)}autoNext();return}
+  const on=!st.done[t.dataset.set];st.done[t.dataset.set]=on;if(on){const v=st.vals[sk0]={...st.vals[sk0]},f0=v.sf||{};v.ty={w:v.w!=null&&!f0.w,r:v.r!=null&&!f0.r};delete v.sf;
+   // the PT's own numbers in the other sets may change again, the ones he typed stay
+   const ex=sk0.replace(/_\d+$/,'_');for(const k in st.vals)if(k!==sk0&&k.startsWith(ex)&&!st.done[k]&&st.vals[k].sf){const z=st.vals[k];if(z.sf.w)delete z.w;if(z.sf.r)delete z.r;delete z.sf}
+   t.closest('.set').querySelectorAll('input').forEach(i=>{if(i.value.trim()!=='')v[i.dataset.f]=i.value});v.lt=t.dataset.lt?1:0;v.er=t.dataset.er||''}else{const v=st.vals[sk0];if(v&&v.ty)v.sf={w:!v.ty.w,r:!v.ty.r}}if(!on&&st.redoing&&!Object.values(st.done).some(Boolean)){endRedo();dropWk(TODAY,st.pick.id);toast('Nothing ticked, so it\u2019s off your calendar')}t.setAttribute('aria-pressed',on);t.closest('.set').classList.toggle('done',on);t.closest('.set').querySelectorAll('input').forEach(i=>{i.readOnly=on;if(on){i.tabIndex=-1;i.blur()}else i.removeAttribute('tabindex')});if(on&&+t.dataset.rest&&!(tEnd>Date.now()&&tFor===t.dataset.set)){tFor=t.dataset.set;timer(+t.dataset.rest,t)}fillSets();const pl=document.querySelector('.pli.on i');if(pl){const S=[...document.querySelectorAll('.slide [data-set]')].map(b=>st.done[b.dataset.set]),d=S.filter(v=>v&&v!=='skip').length,z=S.filter(v=>v==='skip').length;pl.textContent=cntTxt(d,z,S.length);pl.closest('.pli').classList.toggle('done',d>0&&d+z===S.length)}autoNext();return}
  const ad=e.target.closest('[data-add]');if(ad){if(ad.dataset.add==='bw')bwSheet();else{st.redo=1;st.closing=0;st.step=Q.findIndex(q=>q.k==='nums');$('app').hidden=true;$('today').hidden=true;$('onb').hidden=false;onb();scrollTo(0,0)}return}
  if(e.target.closest('#ovmore')){st.statsDetail=1;stats();scrollTo(0,0);return}
  if(e.target.closest('#pback')){st.statsDetail=0;stats();scrollTo(0,0);return}
@@ -1688,7 +1712,7 @@ const setTxt=(x,e,w,r)=>{const rr=String(e.r||x.r||'');if(x.tm)return isNaN(r)?r
 function commit(day,p,L){
  let sets=0;const ups=[],notes=[],rows=[],P=[];const vals=JSON.parse(JSON.stringify(st.vals)),prog0=JSON.parse(JSON.stringify(st.prog));
  for(const e of L){const key='x'+e.id,X=EX[e.id];if(!X)continue;const S=[],txt=[];let wv=null,sk=0;const nm=X.n.replace(/ \(.*\)/,'');
-  for(let s=0;s<e.s;s++){const k=key+'_'+s;if(st.done[k]==='skip')sk++;if(!st.done[k]||st.done[k]==='skip')continue;sets++;const v=st.vals[k]||{},g=goalOf(e.id,e),w=parseFloat(String(v.w??g?.w).replace(',','.')),r=parseInt(v.r??(X.tm?tmDef(e.id):defReps(e,s)));
+  for(let s=0;s<e.s;s++){const k=key+'_'+s;if(st.done[k]==='skip')sk++;if(!st.done[k]||st.done[k]==='skip')continue;sets++;const v=st.vals[k]||{},g=goalOf(e.id,e),w=parseFloat(String(v.w??(g&&g.P?g.P.w[s]:g?.w)).replace(',','.')),r=parseInt(v.r??(X.tm?tmDef(e.id):g&&g.P?g.P.r[s]:defReps(e,s)));
    if(!isNaN(w))wv=w;const ww=isNaN(w)?wv:w;S.push({w:ww,r:isNaN(r)?null:r});txt.push(setTxt(X,e,ww,r));vals[k]={...v,...(isNaN(w)?{}:{w:String(w)}),...(isNaN(r)?{}:{r:String(r)})}}
   rows.push({id:e.id,n:nm,...(e.opt?{opt:1}:{}),s:e.s,dn:S.length,sk,w:'',r:String(e.r||X.r||X.lo+'–'+X.hi),sets:S});
   if(txt.length)notes.push({d:day,w:p.id,s:NM(p.id),id:e.id,n:nm,txt:txt.join(' · '),...(e.light?{light:1}:{})});
@@ -1699,7 +1723,7 @@ function commit(day,p,L){
  const mine=x=>x.d===day&&x.w===p.id,ids=new Set([...(st.notes||[]).filter(mine),...notes].map(x=>x.id)),keep=new Map([...ids].map(id=>[id,liftNotes(id).filter(n=>!mine(n))]));
  st.notes=(st.notes||[]).filter(x=>!mine(x)).concat(notes);
  ids.forEach(id=>relog(day,id,[...keep.get(id),...(P.some(x=>x[0].id===id)?notes.filter(n=>n.id===id):[])]));
- for(const [e,R,nm] of P){const o=st.prog[e.id]||{},W=workSets(e.id,R);st.prog[e.id]={w:W.w,reps:W.reps,miss:W.low?(o.miss>=2?1:(o.miss||0)+1):0};const ng=goalOf(e.id,{...e,s:EX[e.id].s});if(ng&&ng.w>W.w)ups.push(`${nm} ${ng.w} kg`)}
+ for(const [e,R,nm] of P){const o=st.prog[e.id]||{},W=workSets(e.id,R);st.prog[e.id]={w:W.w,reps:W.reps,miss:W.low?(o.miss>=2?1:(o.miss||0)+1):0};st.ending=1;const ng=goalOf(e.id,{...e,s:EX[e.id].s});delete st.ending;if(ng&&ng.w>Math.max(...R.map(q=>q.w||0)))ups.push(`${nm} ${ng.w} kg`)}
  const tot=L.filter(e=>!e.opt).reduce((a,e)=>a+e.s,0),part=W[p.id].kind==='gym'&&(sets<tot/2||(p.id==='own'&&sets<6));
  const H={d:day,k:W[p.id].kind,...(part?{part:1}:{}),t:NM(p.id)+(st.quick?' · quick':'')+(L.some(e=>e.light)||nowMods(p).lightLegs?' (light legs)':''),w:p.id,real:1,...(p.id==='own'&&L.some(e=>['legs','power'].includes(jobOf(e.id))&&e.id!=='clap')?{lg:1}:{})};
  st.hist=st.hist.filter(x=>!(x.d===day&&x.k==='skip'));const at=st.hist.findIndex(mine);if(at>=0)st.hist[at]=H;else st.hist.push(H);st.hist.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
@@ -1979,9 +2003,11 @@ function drawOv(S){
 // what a friend sees of him. The page itself lives in friends.js, shared with Sebas's app
 function feedOf(){
  const by=dayRows(),bw=parseFloat(String(st.ans.bw||'').replace(',','.')),F={name:'Fra',bw:bw>30?bw:75,bwk:bw>30,days:{},off:{},logs:st.logs.filter(strOk).map(l=>({d:l.d,k:l.id,n:EX[l.id].n.replace(/ \(.*\)/,''),g:GMAP[l.id]||'',t:EX[l.id].t,w:l.w,r:l.r}))};
- for(const d in by){const R=by[d].filter(x=>x.tr);if(R.length)F.days[d]={t:[...new Set(R.map(x=>x.s).filter(Boolean))].join(' + '),rows:R.map(x=>({n:x.n,txt:x.txt}))};else F.off[d]=by[d].some(x=>x.txt==='Feeling ill')?'sick':'skip'}
+ for(const d in by){const R=by[d].filter(x=>x.tr);if(R.length)F.days[d]={t:[...new Set(R.map(x=>x.s).filter(Boolean))].join(' + '),rows:R.map(x=>({n:x.n,txt:x.txt}))};else F.off[d]=by[d].some(x=>x.txt==='Feeling ill')?(st.share?'sick':'off'):'skip'}
+ if(st.share){const lv={niggle:'Small niggle',bad:'Really hurts',head:'Head knock'},one=x=>({n:x.lvl==='head'?'Head':INJ[x.area]?INJ[x.area].n:'Injury',l:lv[x.lvl]||'',a:x.a,b:x.b||''});F.full=1;F.w=(st.bwlog||[]).map(x=>({d:x.d,kg:x.kg}));F.inj=(st.injs||[]).map(one);if(st.inj&&!F.inj.some(x=>!x.b))F.inj.push(one({...st.inj,a:st.inj.d}))}
  if(st.bugs&&st.bugs.length)F.bugs=st.bugs;
  return F}
+const shareApi={share:()=>st.share==null?null:!!st.share,setShare:v=>{st.share=v?1:0;saveAll()}};
 let frFrom='train';
 function openFriends(as){if(!st.seenPlan||!$('onb').hidden){toast('Answer the questions first');return}close();if(st.tab!=='fr')frFrom=$('app').hidden?'today':st.tab;st.tab='fr';$('today').hidden=true;$('app').hidden=false;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current','false'));$('main').hidden=true;$('fr').hidden=false;Friends.open(as);scrollTo(0,0)}
 function leaveFriends(){if($('fr').hidden)return;Friends.close();$('fr').hidden=true;$('main').hidden=false}
@@ -2158,7 +2184,7 @@ const alone=()=>matchMedia('(display-mode: standalone)').matches||navigator.stan
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
 async function installGo(){if(inst){close();inst.prompt();inst=null;return}const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);open(`<h3>Install the app</h3><p class="s">${ios?'In Safari, tap Share at the bottom, then \u201cAdd to Home Screen\u201d. If you want the floating timer over other apps, switch off \u201cOpen as Web App\u201d, because Apple only allows it in Safari.':'Tap \u22ee at the top right of Chrome, then \u201cInstall app\u201d or \u201cAdd to Home screen\u201d.'}</p>`)}
 function liveBoot(){
- Friends.init({el:()=>$('fr'),feed:feedOf,sheet:open,back:frBack,sb:()=>ready?sb:null,uid:()=>uid,email:()=>uemail});
+ Friends.init({el:()=>$('fr'),feed:feedOf,sheet:open,back:frBack,sb:()=>ready?sb:null,uid:()=>uid,email:()=>uemail,...shareApi});
  $('aform').addEventListener('submit',aGo);$('amode').onclick=()=>aMode(!aNew);
  // signed in before on this phone: open right away, also without signal
  const known=ls.g('fra_uid');if(known){uid=known;lastRaw=ls.g('fra_preview_st');if(!loadAll())askIn('')}else askIn('');
