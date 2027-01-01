@@ -923,7 +923,7 @@ function renderStage(){
 }
 function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(!ls.length&&x.seed)return x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`${n} × ${x.seed.r}`;if(FIXR[x.id])return `${n} × ${x.r}`;if(K(x)==='r')return `${n} × ${ls.length?Math.max(...ls.map(s=>s.r)):x.r}`;const pg=prog(x,ls);if(pg)return `${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
 function renderList(){
- $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+realN(x)+'/'+n}</span></button>${x.extra&&!d?`<button class="lx" data-xrm="${esc(x.id)}" aria-label="Remove ${esc(x.n)}">✕</button>`:''}</li>`}).join('')+(sess()&&!isMicro()?'<li class="ladd"><button id="addx">+ Add an exercise</button></li>':'');
+ $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+realN(x)+'/'+n}</span></button>${x.extra&&!d?`<button class="lx" data-xrm="${esc(x.id)}" aria-label="Remove ${esc(x.n)}">✕</button>`:''}</li>`}).join('')+(sess()?.home?'<li class="ladd"><button id="addx">+ Add an exercise</button></li>':'');
 }
 const NOSTAT=new Set(['rope_j','jog','sprint_w','sprint_s','run','dynwu']);
 function renderProg(){
@@ -1172,10 +1172,9 @@ function askSkip(){const s=sess();if(!s)return;
   {l:'Just not today',f:()=>modal("So you're telling me you're a bitch?",'',[{l:'Yes',f:doSkip},{l:'Yes',pri:1,f:doSkip}])},
   {l:"No, I'll train",f:closeM}],1)}
 /* add an exercise: pick one or type your own, then sets and reps (the PT's numbers are filled in) */
-function xPool(){const r={k:'r'},H=!!sess()?.home,have=new Set(exs().map(x=>x.id)),L=[];
- if(H){for(const k of ['upB','upA','back','arms','lowA','lowB'])L.push(...homeX(k));if(EQ.bar)L.push(E('hlr','Hanging Leg Raises',3,'12–15',60,'Posterior pelvic tilt at the top.',r));
-  L.push(E('h_crunch','Crunches',3,'15–25',45,'Slow up, slow down. Squeeze at the top.',r),E('h_legr','Lying leg raises',3,'10–20',45,'Lower back stays on the floor.',r),E('h_rtwist','Russian twists',3,'20–30',45,'Feet off the floor, turn your whole chest.',r))}
- else P.filter(p=>!p.home&&p.id!=='mA'&&p.id!=='mB').forEach(p=>L.push(...p.x.filter(x=>!x.later&&K(x)!=='t'&&K(x)!=='c')));
+function xPool(){const r={k:'r'},have=new Set(exs().map(x=>x.id)),L=[];
+ for(const k of ['upB','upA','back','arms','lowA','lowB'])L.push(...homeX(k));if(EQ.bar)L.push(E('hlr','Hanging Leg Raises',3,'12–15',60,'Posterior pelvic tilt at the top.',r));
+  L.push(E('h_crunch','Crunches',3,'15–25',45,'Slow up, slow down. Squeeze at the top.',r),E('h_legr','Lying leg raises',3,'10–20',45,'Lower back stays on the floor.',r),E('h_rtwist','Russian twists',3,'20–30',45,'Feet off the floor, turn your whole chest.',r));
  return L.filter((x,i)=>!have.has(x.id)&&L.findIndex(y=>y.id===x.id)===i)}
 function addX(){const M=$('mb'),L=xPool();let x=null,own=false,s=3,r=12,touched=false;
  const big=on=>{$('modal').classList.toggle('tall',on)},shut=()=>{big(false);closeM()};
