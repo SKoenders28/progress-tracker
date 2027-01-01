@@ -1818,11 +1818,28 @@ function timer(sec,t){
  const T=$('timer');T.className='run';T.hidden=false;tI=setInterval(updT,250);updT();saveHot();askNotify();swTimer();if(fv&&document.pictureInPictureElement===fv){clearInterval(fI);fI=setInterval(fDraw,250)}
 }
 function askNotify(){try{if(window.Notification&&Notification.permission==='default'&&navigator.serviceWorker&&navigator.serviceWorker.controller)Notification.requestPermission().catch(()=>{})}catch(e){}}
-function swTimer(){try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c)c.postMessage(tEnd>Date.now()&&document.visibilityState!=='visible'?{t:'timer',end:tEnd,lab:$('tlabel').textContent,next:$('tlabel').textContent.replace(/^Rest · then /,'Next: ')}:{t:'timer',end:0})}catch(e){}}
+function swTimer(){if(IOS)iSync();try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c)c.postMessage(tEnd>Date.now()&&document.visibilityState!=='visible'?{t:'timer',end:tEnd,lab:$('tlabel').textContent,next:$('tlabel').textContent.replace(/^Rest · then /,'Next: ')}:{t:'timer',end:0})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{swTimer();if(document.visibilityState==='visible'&&fv&&document.pictureInPictureElement===fv&&!tEnd)floatOff()});
 /* floating timer over other apps (picture-in-picture), same as Sebas's app */
 let fv=null,fx=null,fI=null,fWant=true;try{fWant=localStorage.getItem('fra_float')!=='0'}catch(e){}
-const canFloat=()=>!!(document.pictureInPictureEnabled&&window.HTMLCanvasElement&&HTMLCanvasElement.prototype.captureStream);
+/* iPhone: a live-drawn window freezes once he leaves the page, so there we float a real video that counts down (rest.mp4: 6:00 to 0:00, then GO).
+   Apple only allows it in Safari, not in apps on the Home Screen. */
+const IOS=LIVE&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)),iosApp=()=>IOS&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches);
+let iv=null,iFail=0;
+const iOn=()=>!!iv&&(iv.webkitPresentationMode==='picture-in-picture'||document.pictureInPictureElement===iv);
+function iInit(){if(iv)return;iv=document.createElement('video');iv.muted=true;iv.defaultMuted=true;iv.playsInline=true;iv.setAttribute('muted','');iv.setAttribute('playsinline','');iv.preload='auto';iv.src='rest.mp4';iv.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none';document.body.appendChild(iv);
+ iv.addEventListener('loadedmetadata',iSync);['webkitpresentationmodechanged','enterpictureinpicture','leavepictureinpicture'].forEach(n=>iv.addEventListener(n,()=>{fBtn();if(!iOn()&&!tEnd)iv.pause()}))}
+function iSync(){if(!IOS||iosApp())return;const left=(tEnd-Date.now())/1000;if(left>0)iInit();if(!iv)return;
+ const v=left>0?Math.max(0,360-left):360;if(iv.readyState>=1&&(left>0?Math.abs(iv.currentTime-v)>.7:iv.currentTime<v))iv.currentTime=v;
+ if(left>0||iOn())iv.play().catch(()=>{});else iv.pause()}
+function iFloat(){if(iosApp())return iosHelp();
+ if(iOn()){try{iv.webkitSetPresentationMode?iv.webkitSetPresentationMode('inline'):document.exitPictureInPicture()}catch(e){}return}
+ iInit();iSync();try{if(iv.webkitSetPresentationMode)iv.webkitSetPresentationMode('picture-in-picture');else iv.requestPictureInPicture().catch(()=>{})}catch(e){}
+ setTimeout(()=>{fBtn();if(iOn()){iFail=0;return}iFail++;toast(iFail<2?'Still loading. Tap it once more.':'Your iPhone blocked it. Check Settings \u203a General \u203a Picture in Picture.')},1500)}
+const iLink=()=>location.origin+location.pathname;
+function iosHelp(){open(`<h3>Floating timer on iPhone</h3><p class="s">Apple only allows it in Safari, not in apps on your Home Screen. So open the app in Safari when you train:</p><p>1. Copy the link and open it in Safari.</p><p>2. Sign in with the same account. Your training is already there.</p><p>3. Start a rest and tap the window button again. The timer stays on top of WhatsApp, Instagram, anything.</p><button class="big" id="icopy">Copy link</button><p class="s" style="margin-top:14px;overflow-wrap:anywhere">${esc(iLink())}</p><p class="s">Want an icon for it? In Safari tap Share, then \u201cAdd to Home Screen\u201d, and switch off \u201cOpen as Web App\u201d.</p>`);
+ $('icopy').onclick=()=>{const no=()=>toast('Could not copy. Type it in Safari.');try{navigator.clipboard.writeText(iLink()).then(()=>{$('icopy').textContent='Copied \u2713'},no)}catch(e){no()}}}
+const canFloat=()=>IOS||!!(document.pictureInPictureEnabled&&window.HTMLCanvasElement&&HTMLCanvasElement.prototype.captureStream);
 function fInit(){if(fv)return;const cv=document.createElement('canvas');cv.width=400;cv.height=400;fx=cv.getContext('2d');fDraw();
  fv=document.createElement('video');fv.muted=true;fv.playsInline=true;fv.setAttribute('playsinline','');fv.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(fv);
  fv.srcObject=cv.captureStream(8);fv.play().catch(()=>{});
@@ -1835,8 +1852,8 @@ function fDraw(){if(!fx)return;const c=fx,S=400,now=Date.now(),run=tEnd>now,left
  if(f>0){c.strokeStyle=hot?'#121316':'#ff5500';c.beginPath();c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.stroke()}
  c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=run?'#f2f2ef':hot?'#121316':'#ff5500';c.font='700 150px "Barlow Condensed",Inter,sans-serif';c.fillText(run?mmss(left):'GO',cx,cy+44);
  const t=($('tlabel').textContent||'').replace(/^Rest · then /,'then ');c.fillStyle=hot?'#121316':'#9a9da5';c.font='500 26px Inter,sans-serif';c.fillText(t.length>26?t.slice(0,25)+'…':t,cx,cy+96)}
-function fBtn(){const b=$('tfloat');if(!b)return;b.hidden=!canFloat();b.setAttribute('aria-pressed',String(!!fv&&document.pictureInPictureElement===fv))}
-async function floatOn(){if(!canFloat())return false;fInit();try{if(document.pictureInPictureElement!==fv){fv.play().catch(()=>{});await fv.requestPictureInPicture()}fDraw();clearInterval(fI);fI=setInterval(fDraw,250);return true}catch(e){return false}finally{fBtn()}}
+function fBtn(){const b=$('tfloat');if(!b)return;b.hidden=!canFloat();b.setAttribute('aria-pressed',String(IOS?iOn():!!fv&&document.pictureInPictureElement===fv))}
+async function floatOn(){if(IOS||!canFloat())return false;fInit();try{if(document.pictureInPictureElement!==fv){fv.play().catch(()=>{});await fv.requestPictureInPicture()}fDraw();clearInterval(fI);fI=setInterval(fDraw,250);return true}catch(e){return false}finally{fBtn()}}
 function floatOff(){clearInterval(fI);fI=null;try{if(document.pictureInPictureElement)document.exitPictureInPicture().catch(()=>{})}catch(e){}fBtn()}
 try{navigator.mediaSession&&navigator.mediaSession.setActionHandler&&navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{if(tEnd>Date.now()&&fWant)floatOn()})}catch(e){}
 function updT(){
@@ -1849,7 +1866,7 @@ function nextName(t){const all=[...document.querySelectorAll('[data-set]')],i=al
 $('tminus').onclick=()=>{if(tEnd){tEnd=Math.max(Date.now()+1000,tEnd-15000);updT();saveHot();swTimer()}};
 $('tplus').onclick=()=>{if(tEnd){tEnd+=15000;tTot+=15;updT();saveHot();swTimer()}};
 $('tskip').onclick=stopTimer;
-$('tfloat').onclick=async()=>{if(fv&&document.pictureInPictureElement===fv){fWant=false;floatOff()}else{fWant=await floatOn()}try{localStorage.setItem('fra_float',fWant?'1':'0')}catch(e){}};fBtn();
+$('tfloat').onclick=async()=>{if(IOS)return iFloat();if(fv&&document.pictureInPictureElement===fv){fWant=false;floatOff()}else{fWant=await floatOn()}try{localStorage.setItem('fra_float',fWant?'1':'0')}catch(e){}};fBtn();
 
 // ---------- stats ----------
 function e1(w,r,id){return EX[id].t==='bw'?1+r/30:(w+(EX[id].t==='wb'?(parseFloat(st.ans.bw)||75):0))*(1+r/30)}
@@ -2139,7 +2156,7 @@ function wipeAll(){wipe();['fra_t','fra_synced','fra_uid'].forEach(ls.d);lastRaw
 async function signOut(){saveAll();toast('Signing out…');if(dirty()&&!(await push())){toast('No connection yet. Try again with signal, so nothing gets lost.');return}close();try{await sb.auth.signOut()}catch(e){}stopTimer();uid=null;uemail='';wipeAll();fresh();askIn();aMsg('')}
 const alone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,canInstall=()=>!alone();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
-async function installGo(){if(inst){close();inst.prompt();inst=null;return}const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);open(`<h3>Install the app</h3><p class="s">${ios?'In Safari, tap Share at the bottom, then \u201cAdd to Home Screen\u201d.':'Tap \u22ee at the top right of Chrome, then \u201cInstall app\u201d or \u201cAdd to Home screen\u201d.'}</p>`)}
+async function installGo(){if(inst){close();inst.prompt();inst=null;return}const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);open(`<h3>Install the app</h3><p class="s">${ios?'In Safari, tap Share at the bottom, then \u201cAdd to Home Screen\u201d. If you want the floating timer over other apps, switch off \u201cOpen as Web App\u201d, because Apple only allows it in Safari.':'Tap \u22ee at the top right of Chrome, then \u201cInstall app\u201d or \u201cAdd to Home screen\u201d.'}</p>`)}
 function liveBoot(){
  Friends.init({el:()=>$('fr'),feed:feedOf,sheet:open,back:frBack,sb:()=>ready?sb:null,uid:()=>uid,email:()=>uemail});
  $('aform').addEventListener('submit',aGo);$('amode').onclick=()=>aMode(!aNew);
