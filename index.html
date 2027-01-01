@@ -180,7 +180,7 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 #modal .btns .eqrow .eq.sm{min-height:40px;font-size:14px;font-weight:500}
 #modal .eqq{margin:4px 0 6px;font-size:14px;color:var(--ink);text-align:left}
 #modal.tall .box{max-height:84vh;overflow:auto;overscroll-behavior:contain}#modal .xown{display:flex;gap:8px;margin-bottom:10px}#modal .xown input{flex:1;min-width:0;min-height:50px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:16px Inter,sans-serif;padding:0 14px}#modal .btns.col .xown button{padding:0 18px;text-align:center}
-#modal .xg{text-align:left;font-weight:600;font-size:14px;color:var(--mute);margin-bottom:-4px}#modal .xst{display:flex;align-items:center;gap:10px;padding:6px 0}#modal .xst span{flex:1;text-align:left;font-weight:600;font-size:17px}#modal .xst b{min-width:3.4em;text-align:center;font-size:20px}#modal .btns.col .xst button{width:48px;min-height:48px;border-radius:50%;padding:0;text-align:center;font-size:24px}#modal .btns.col .pri{text-align:center}
+#modal .xg{text-align:left;font-weight:600;font-size:14px;color:var(--mute);margin-bottom:-4px}#modal .xl{display:flex;flex-direction:column;gap:8px}#modal .btns.col .xl button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:6px 16px}#modal .xl small{flex:none;color:var(--acc);font-size:14px;font-weight:600}#modal .btns.col .pri{text-align:center}
 #list li:has(.lx){display:flex;align-items:center}#list li:has(.lx) [data-j]{flex:1;min-width:0}#list .lx{width:44px;min-height:44px;flex:none;border:0;background:none;color:var(--mute);font-size:16px;text-align:center;padding:0}#list .ladd button{color:var(--acc);font-weight:600;justify-content:center}
 #modal .eqq.err{color:var(--acc);font-weight:600}
 .shead p{margin:4px 0 0;color:var(--mute)}
@@ -1173,26 +1173,24 @@ function askSkip(){const s=sess();if(!s)return;
   {l:'Short on time → quick gym session (3 key lifts)',f:()=>{closeM();quick=true;idx=0;saveState();render();scrollTo(0,0)}},
   {l:'Just not today',f:()=>modal("So you're telling me you're a bitch?",'',[{l:'Yes',f:doSkip},{l:'Yes',pri:1,f:doSkip}])},
   {l:"No, I'll train",f:closeM}],1)}
-/* add an exercise: pick one or type your own, then sets and reps (the PT's numbers are filled in) */
+/* add an exercise: pick one and it's in. The PT decides the sets and reps, not him */
 const XDAY={upA:['Chest','Back','Shoulders','Biceps','Triceps'],back:['Back','Shoulders','Biceps'],arms:['Biceps','Triceps','Shoulders'],lowA:['Quads','Hamstrings & glutes','Calves','Abs']};XDAY.upB=XDAY.upA;XDAY.lowB=XDAY.lowA;
 // only what fits the day: upper body on upper days, legs on leg days. [muscle, exercises]
 function xPool(all){const have=new Set(exs().map(x=>x.id)),seen=new Set(),G=homeX('all');const get=L=>L.map(k=>[k,G[k].filter(x=>x&&!have.has(x.id)&&!seen.has(x.id)&&seen.add(x.id))]).filter(g=>g[1].length),R=get(all?Object.keys(G):XDAY[HOMEOF[sess().home]]);return R.length?R:get(XDAY.upA)}
-function addX(){const M=$('mb'),G=xPool(),L=xPool(true).flatMap(g=>g[1]);let x=null,own=false,s=3,r=12,touched=false;
- const big=on=>{$('modal').classList.toggle('tall',on)},shut=()=>{big(false);closeM()};
- const one=()=>{$('mt').textContent='Add an exercise';$('mp').textContent='Just for today. What you log stays in your history.';$('mp').hidden=false;M.classList.add('col');
-  M.innerHTML=`<form class="xown"><input id="xn" maxlength="40" autocomplete="off" placeholder="Type your own" aria-label="Name of the exercise"><button class="pri">Next</button></form>${G.map(([g,X])=>`<div class="xg">${g}</div><div class="eqrow">${X.map(y=>`<button class="eq sm" data-x="${esc(y.id)}">${esc(y.n)}</button>`).join('')}</div>`).join('')}<button data-xx="1">Cancel</button>`};
- const two=()=>{$('mt').textContent=x.n;$('mp').innerHTML=`<b>PT:</b> ${x.s} sets of ${esc(x.r.replace('/leg',' per leg'))}. Change it if you want.`;
-  const row=(k,l,v)=>`<div class="xst"><span>${l}</span><button data-st="${k}-" aria-label="Less">−</button><b>${v}</b><button data-st="${k}+" aria-label="More">+</button></div>`;
-  M.innerHTML=row('s','Sets',s)+row('r','Reps',touched?r:esc(x.r.replace('/leg','')))+(own?`<div class="eqrow"><button class="eq sm" data-w="1" aria-pressed="${K(x)==='w'}">With weight</button><button class="eq sm" data-w="0" aria-pressed="${K(x)==='r'}">Just reps</button></div>`:'')+`<button class="pri" data-xadd="1">Add it</button><button data-xb="1">← Back</button>`};
- const use=y=>{x=y;s=y.s;r=y.hi;touched=false;two()};
- one();big(true);$('modal').hidden=false;
- M.onsubmit=ev=>{ev.preventDefault();const n=$('xn').value.trim().replace(/\s+/g,' ');if(!n){$('xn').focus();return}const all=exs(),same=all.find(y=>y.n.toLowerCase()===n.toLowerCase());if(same){$('mp').textContent=`${same.n} is already in this workout.`;return}
-  const k=L.find(y=>y.n.toLowerCase()===n.toLowerCase());if(k){own=false;return use(k)}own=true;const id='u_'+n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),last=Object.values(logs).filter(e=>e&&e.ex===id&&e.sets?.some(Boolean)).sort((a,b)=>a.date<b.date?1:-1)[0],nw=last&&last.sets.some(q=>q&&q.w!=null);use(E(id,n[0].toUpperCase()+n.slice(1),3,'10–15',75,'Slow and controlled. Last 1–2 reps should be hard.',nw?{}:{k:'r'}))};
- $('modal').onclick=ev=>{const t=ev.target;if(t.id==='modal'||t.closest('[data-xx]'))return shut();if(t.closest('[data-xb]'))return one();let b;
-  if(b=t.closest('[data-x]')){own=false;return use(L.find(y=>y.id===b.dataset.x))}
-  if(b=t.closest('[data-st]')){const [k,d]=b.dataset.st;const v=d==='+'?1:-1;if(k==='s')s=Math.min(8,Math.max(1,s+v));else{r=Math.min(100,Math.max(1,r+v));touched=true}return two()}
-  if(b=t.closest('[data-w]')){if(b.dataset.w==='1')delete x.k;else x.k='r';return two()}
-  if(t.closest('[data-xadd]')){const y={...x,s,extra:1};if(touched){y.r=String(r)+(/\/leg/.test(x.r)?'/leg':'');y.lo=y.hi=r;if(y.seed)y.seed={...y.seed,r}}delete y.alt;const before=exs(),over=idx>=before.length||doneN(before[idx])>=nSets(before[idx]);saveX([...extras(sid),y]);if(over)idx=exs().findIndex(q=>q.id===y.id);saveState();shut();render();if(over)$('stage').scrollIntoView({block:'start',behavior:'smooth'})}}}
+function addX(){const M=$('mb'),G=xPool(),L=xPool(true).flatMap(g=>g[1]);
+ const shut=()=>{$('modal').classList.remove('tall');closeM()},sets=x=>Math.min(3,x.s);
+ const put=x=>{const y={...x,s:sets(x),extra:1};delete y.alt;const before=exs(),over=idx>=before.length||doneN(before[idx])>=nSets(before[idx]);saveX([...extras(sid),y]);if(over)idx=exs().findIndex(q=>q.id===y.id);saveState();shut();render();if(over)$('stage').scrollIntoView({block:'start',behavior:'smooth'})};
+ $('mt').textContent='Add an exercise';$('mp').textContent='Pick one. The PT sets the sets and reps. Just for today.';$('mp').hidden=false;M.classList.add('col');
+ M.innerHTML=`${G.map(([g,X])=>`<div class="xg">${g}</div><div class="xl">${X.map(y=>`<button data-x="${esc(y.id)}"><span>${esc(y.n)}</span><small>${sets(y)} × ${esc(y.r)}</small></button>`).join('')}</div>`).join('')}<div class="xg">Something else</div><form class="xown"><input id="xn" maxlength="40" autocomplete="off" placeholder="Type your own" aria-label="Name of the exercise"><button class="pri">Add</button></form><button data-xx="1">Cancel</button>`;
+ $('modal').classList.add('tall');$('modal').hidden=false;$('modal').querySelector('.box').scrollTop=0;
+ let own=null;
+ M.onsubmit=ev=>{ev.preventDefault();const n=$('xn').value.trim().replace(/\s+/g,' ');if(!n){$('xn').focus();return}const same=exs().find(y=>y.n.toLowerCase()===n.toLowerCase());if(same){$('xn').value='';$('xn').placeholder='Already in your workout';return}
+  const k=L.find(y=>y.n.toLowerCase()===n.toLowerCase());if(k)return put(k);const id='u_'+n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),last=Object.values(logs).filter(e=>e&&e.ex===id&&e.sets?.some(Boolean)).sort((a,b)=>a.date<b.date?1:-1)[0];
+  own=E(id,n[0].toUpperCase()+n.slice(1),3,'10–15',75,'Slow and controlled. Last 1–2 reps should be hard.');if(last){if(!last.sets.some(q=>q&&q.w!=null))own.k='r';return put(own)}
+  $('mt').textContent=own.n;$('mp').textContent='Do you use weight for it?';M.innerHTML='<button class="pri" data-w="1">Yes, with weight</button><button data-w="0">No, just reps</button><button data-xx="1">Cancel</button>'};
+ $('modal').onclick=ev=>{const t=ev.target;if(t.id==='modal'||t.closest('[data-xx]'))return shut();let b;
+  if(b=t.closest('[data-x]'))return put(L.find(y=>y.id===b.dataset.x));
+  if((b=t.closest('[data-w]'))&&own){if(b.dataset.w==='0')own.k='r';put(own)}}}
 function askEquip(go){const base=(sess()?.home)||sid;
  $('mb').classList.add('col');$('mt').textContent='What do you have at home?';$('mp').textContent=/^low/.test(HOMEOF[base]||'')?'Leg day: only dumbbells make a difference here. No dumbbells? Just tap Build: bodyweight works too.':'Tap what you have. No kit? Just tap Build: bodyweight works too.';$('mp').hidden=false;
  const legDay=/^low/.test(HOMEOF[base]||''),it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']].filter(([k])=>!legDay||k==='db'),W=[['light','Light (under 10 kg)'],['medium','10–15 kg'],['heavy','17.5 kg +']];
