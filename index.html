@@ -830,10 +830,10 @@ function coachNotes(){
  if(ws.length>=2){const a=ws[0],b=ws[ws.length-1],wks=(ago(a.date)-ago(b.date))/7;if(wks>=1){const r=(b.kg-a.kg)/wks;
   out.push(`<b>Bulk:</b> ${r>=0?'+':''}${kg(Math.round(r*100)/100)} kg/week. ${r<0.2?'Too slow to build muscle. Add about 300 kcal a day (an extra shake or a bigger dinner).':r>0.75?'Faster than needed, so some of it is fat. Trim about 200 kcal a day.':'Right in the zone (0.25–0.5 kg/week). Keep eating like this.'}`)}}
  const seen=new Set();
- for(const p of P)for(const x of p.x){if(seen.has(x.id))continue;seen.add(x.id);if(K(x)!=='w')continue;const H=Object.values(logs).filter(e=>e&&e.ex===x.id&&!e.easy&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>e.sets.filter(Boolean));if(H.length<3)continue;
+ for(const p of P)for(const x of p.x){if(seen.has(x.id))continue;seen.add(x.id);if(K(x)!=='w')continue;const H=Object.values(logs).filter(e=>e&&e.ex===x.id&&!e.easy&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>e.sets.filter(Boolean));if(H.length<4)continue;
   const o=copt(x,H),Q=Coach.plan(H,{...o,n:x.s,gap:0,easy:0});
-  if(Q&&Q.kind==='reset')out.push(`<b>Stuck:</b> ${esc(x.n)}, 3 workouts without one rep more. Next time you go a bit lighter (${esc(Coach.text(Q,o))}), then past it.`);
-  if(Q&&Q.kind==='stuck')out.push(`<b>Stuck:</b> ${esc(x.n)}, 3 workouts without one rep more. Rest 30–60 s longer between sets.`)}
+  if(Q&&Q.kind==='reset')out.push(`<b>Stuck:</b> ${esc(x.n)}, 4 workouts without one rep more. Next time you go a bit lighter (${esc(Coach.text(Q,o))}), then past it.`);
+  if(Q&&Q.kind==='stuck')out.push(`<b>Stuck:</b> ${esc(x.n)}, 4 workouts without one rep more. Rest 30–60 s longer between sets.`)}
  const g=groupStats(),mv=Object.values(g.out).flatMap(o=>o.list).sort((a,b)=>b.gain-a.gain).filter(m=>m.gain>0).slice(0,3);
  if(mv.length)out.push(`<b>Moving fastest:</b> ${mv.map(m=>esc(m.n)+' '+pct(m.gain)).join(', ')}.`);
  $('coach').innerHTML=`<h3>Coach notes</h3><ul>${out.map(o=>`<li>${o}</li>`).join('')}</ul>`;
@@ -871,7 +871,6 @@ function renderStage(){
  const co=k==='w'?(pg?pg.o:copt(x)):null,sd0=!ls.length&&x.seed,rp=k==='r'&&!FIXR[x.id]?repPlan(x,ls):null;
  const P0=k==='w'?(pg?{w:pg.ws,r:pg.reps,kind:pg.kind}:{w:Array(n).fill(sd0?.w??x.ref??(x.add?0:'')),r:Array(n).fill(sd0?.r??x.lo)}):null;
  const LV=P0?Coach.live(P0,Array.from({length:n},(_,i)=>e?.sets?.[i]||null),{...co,skip:Array.from({length:n},(_,i)=>(e?.sk||[]).includes(i)),own:Array.from({length:n},(_,i)=>draft[x.id]?.[i]?.w!=null&&!draft[x.id][i].sf?.w)}):null;
- if(rp){const D=e?.sets||[];let f=null;for(let i=0;i<n;i++){if(D[i])f=D[i].r<rp[i]?D[i].r:f;else if(f!=null)rp[i]=Math.min(rp[i],f)}}
  for(let i=0;i<n;i++){
   const s=e?.sets?.[i],dr=draft[x.id]?.[i],lp=ls[Math.min(i,ls.length-1)];
   const nw=LV?LV.w[i]:'',w=s?s.w:(dr?.w??(typeof nw==='number'?kg(nw):nw)),r=s?s.r:(dr?.r??(LV?LV.r[i]:FIXR[x.id]?Math.min(lp?.r??x.lo,x.hi):rp?rp[i]:x.seed?.r??x.lo));

@@ -1572,12 +1572,12 @@ $('todaybtn').onclick=()=>{close();st.pick=st.pick||recommend(TODAY);showToday()
 
 // ---------- train ----------
 function defReps(e,k=0){const x=EX[e.id];if(!x.lo)return '';const p=st.prog[e.id],r0=parseInt(e.r)||x.lo;if(/fast/.test(e.r||'')||e.light||!p||!p.reps.length)return r0;
- if(x.t==='bw'){const r=p.reps[k]??p.reps[p.reps.length-1];return cameBack(e.id)?Math.max(1,Math.floor(r*0.85)):k<p.reps.length&&!x.r&&!e.r&&r<x.hi?r+1:r}
+ if(x.t==='bw'){const r=Math.floor(p.reps.reduce((a,b)=>a+b,0)/p.reps.length+1e-6);return cameBack(e.id)?Math.max(1,Math.floor(r*0.85)):!x.r&&!e.r&&r<x.hi?r+1:r}
  return Math.max(x.lo,Math.min(x.hi,Math.min(...p.reps)+1))}
 const KBS=[4,6,8,10,12,14,16,20,24,28,32,36,40,44,48];
 function kbOnly(){const k=KIT();return !!k&&k.includes('kb')&&!k.includes('db')}
 // the PT's rules live in coach.js, shared with Sebas's app. Here: what it needs to know about one exercise
-function copt(id,e){const x=EX[id],n=e.s||x.s;return {lo:x.lo,hi:x.hi,s:Math.min(n,x.s||n),n,step:x.step||2.5,add:x.t==='wb'?1:0,bw:parseFloat(String(st.ans.bw||'').replace(',','.'))||75,...(e.light||softTxt(TODAY)||cameBack(id)?{light:1}:{}),...(cameBack(id)?{gap:Math.max(21,since(st.logs.filter(l=>l.id===id&&l.d<TODAY).map(l=>l.d).sort().pop()||TODAY,TODAY)),gapTxt:'You had some time off'}:{}),...(x.t==='w'&&kbOnly()&&(x.need||[]).some(n=>/kb/.test(n))?{rack:KBS}:{})}}
+function copt(id,e){const x=EX[id],n=e.s||x.s;return {lo:x.lo,hi:x.hi,s:Math.min(n,x.s||n),n,step:x.step||2.5,add:x.t==='wb'?1:0,calm:1,bw:parseFloat(String(st.ans.bw||'').replace(',','.'))||75,...(e.light||softTxt(TODAY)||cameBack(id)?{light:1}:{}),...(cameBack(id)?{gap:Math.max(21,since(st.logs.filter(l=>l.id===id&&l.d<TODAY).map(l=>l.d).sort().pop()||TODAY,TODAY)),gapTxt:'You had some time off'}:{}),...(x.t==='w'&&kbOnly()&&(x.need||[]).some(n=>/kb/.test(n))?{rack:KBS}:{})}}
 // his past workouts of this exercise, set by set, oldest first. Today's own workout doesn't count yet
 function histOf(id,p){const H=liftNotes(id).filter(n=>n.d<TODAY||(n.d===TODAY&&(!st.pick||n.w!==st.pick.id||st.ending))).map(n=>realSets(id,parseSets(n.txt)));
  return H.length?H:[p.reps.map(r=>({w:p.w,r}))]}
@@ -1585,7 +1585,6 @@ function histOf(id,p){const H=liftNotes(id).filter(n=>n.d<TODAY||(n.d===TODAY&&(
 function setsNow(e,key){const x=EX[e.id],g=goalOf(e.id,e),n=e.s,w0=g?g.w:(st.prog[e.id]||{}).w??'',P0=g&&g.P?{w:g.P.w,r:g.P.r}:{w:Array(n).fill(w0),r:Array.from({length:n},(_,k)=>defReps(e,k))},num=v=>parseFloat(String(v??'').replace(',','.'));
  const D=Array.from({length:n},(_,i)=>{const id=key+'_'+i,v=st.vals[id]||{};if(!st.done[id]||st.done[id]==='skip')return null;const w=num(v.w??P0.w[i]),r=num(v.r??P0.r[i]);return r>0?{w:x.t==='wb'&&isNaN(w)?0:w,r}:null}),K=Array.from({length:n},(_,i)=>key+'_'+i),F={skip:K.map(k=>st.done[k]==='skip'),own:K.map(k=>(st.vals[k]||{}).w!=null&&!((st.vals[k]||{}).sf||{}).w)};
  if(['w','wb'].includes(x.t)&&x.lo&&!e.low&&!/fast/.test(e.r||''))return Coach.live({...P0,kind:g&&g.P?g.P.kind:''},D,{...(g&&g.o||copt(e.id,e)),...F});
- if(x.t==='bw'&&x.lo&&!/fast/.test(e.r||'')){const r=P0.r.slice();let f=null;for(let i=0;i<n;i++){if(D[i])f=D[i].r<r[i]?D[i].r:f;else if(f!=null)r[i]=Math.min(r[i],f)}return {w:P0.w,r,note:''}}
  return {w:P0.w,r:P0.r,note:''}}
 // a set was ticked or unticked: fill in the sets that are left
 function fillSets(){const c=document.querySelector('.slide .card');if(!c)return;const t=c.querySelector('[data-set]');if(!t)return;const e=dayL(st.pick)[st.idx]?.[0];if(!e||'x'+e.id!==t.dataset.set.replace(/_\d+$/,''))return;const q=setsNow(e,'x'+e.id);
