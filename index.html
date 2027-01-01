@@ -179,6 +179,9 @@ nav button[aria-selected=true]{border-color:var(--acc);color:#fff}
 #modal .btns .eqrow .eq[aria-pressed=true]{background:#121316;border-color:#121316;color:#fff}
 #modal .btns .eqrow .eq.sm{min-height:40px;font-size:14px;font-weight:500}
 #modal .eqq{margin:4px 0 6px;font-size:14px;color:var(--ink);text-align:left}
+#modal.tall .box{max-height:84vh;overflow:auto;overscroll-behavior:contain}#modal .xown{display:flex;gap:8px;margin-bottom:10px}#modal .xown input{flex:1;min-width:0;min-height:50px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:16px Inter,sans-serif;padding:0 14px}#modal .btns.col .xown button{padding:0 18px;text-align:center}
+#modal .xst{display:flex;align-items:center;gap:10px;padding:6px 0}#modal .xst span{flex:1;text-align:left;font-weight:600;font-size:17px}#modal .xst b{min-width:3.4em;text-align:center;font-size:20px}#modal .btns.col .xst button{width:48px;min-height:48px;border-radius:50%;padding:0;text-align:center;font-size:24px}#modal .btns.col .pri{text-align:center}
+#list li:has(.lx){display:flex;align-items:center}#list li:has(.lx) [data-j]{flex:1;min-width:0}#list .lx{width:44px;min-height:44px;flex:none;border:0;background:none;color:var(--mute);font-size:16px;text-align:center;padding:0}#list .ladd button{color:var(--acc);font-weight:600;justify-content:center}
 #modal .eqq.err{color:var(--acc);font-weight:600}
 .shead p{margin:4px 0 0;color:var(--mute)}
 .lnote{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 10px}
@@ -570,7 +573,12 @@ const eff=x=>{const a=swaps[x.id],al=x.alt?.[a];if(a>=0&&al){const o=typeof al==
 const sess=()=>P.find(p=>p.id===sid);
 const DRAIN_SKIP=new Set(['sprint_w','sprint_s','jog']);
 let quick=false;
-const exs=()=>{if(!sess())return [];let L=sess().x.filter(x=>!(low&&!isMicro()&&DRAIN_SKIP.has(x.id)&&!doneNraw(x)));if(quick&&!isMicro()){const g=L.filter(x=>!x.later);L=g.slice(0,3).concat(g.slice(3).filter(x=>doneNraw(x)))}return L.map(eff)};
+/* exercises he adds himself, for that day only. What he logs stays in History */
+const LSX='gym_extra_v1';let XTRA={};try{XTRA=JSON.parse(localStorage.getItem(LSX))||{}}catch(e){}
+const extras=id=>(XTRA[DAY]||{})[id]||[];
+function saveX(L){const D=XTRA[DAY]=XTRA[DAY]||{};D[sid]=L;Object.keys(XTRA).sort().slice(0,-30).forEach(k=>delete XTRA[k]);try{localStorage.setItem(LSX,JSON.stringify(XTRA))}catch(e){}}
+const withX=(L,id)=>{const E=extras(id).filter(x=>!L.some(y=>y.id===x.id)),i=L.findIndex(x=>x.later);return i<0?[...L,...E]:[...L.slice(0,i),...E,...L.slice(i)]};
+const exs=()=>{if(!sess())return [];let L=withX(sess().x,sid).filter(x=>!(low&&!isMicro()&&DRAIN_SKIP.has(x.id)&&!doneNraw(x)));if(quick&&!isMicro()){const g=L.filter(x=>!x.later);L=g.slice(0,3).concat(g.slice(3).filter(x=>x.extra||doneNraw(x)))}return L.map(eff)};
 const nextOpen=(L,from)=>{if(L[from]?.later)for(let j=from+1;j<L.length;j++)if(doneN(L[j])<nSets(L[j]))return j;for(let j=0;j<L.length;j++)if(j!==from&&doneN(L[j])<nSets(L[j]))return j;return from<L.length&&doneN(L[from])<nSets(L[from])?from:L.length};
 const doneNraw=x=>{const e=logs[DAY+'__'+x.id];return e?.sets?.some(Boolean)?1:0};
 /* deload: every 6th week from your first session, half the sets, same weights */
@@ -888,7 +896,7 @@ function renderStage(){
   else if(k==='r')rows+=`<div class="${cls}"><span class="sn">${i+1}</span><label>reps<input id="r${i}" data-i="${i}" data-f="r" inputmode="numeric" value="${esc(r)}"${s?' readonly tabindex="-1"':''}></label>${tk}</div>`;
   else rows+=`<div class="${cls}"><span class="sn">${i+1}</span><label>${unit}<input id="w${i}" data-i="${i}" data-f="w" inputmode="decimal" value="${esc(w)}"${s?' readonly tabindex="-1"':''}></label><label>reps<input id="r${i}" data-i="${i}" data-f="r" inputmode="numeric" value="${esc(r)}"${s?' readonly tabindex="-1"':''}></label>${tk}</div>`;
  }
- const base=sess().x[idx];
+ const base=x.base||x;
  const sw=base.alt?`<div class="swap"><button type="button" class="swb" data-swb="${esc(base.id)}" aria-haspopup="dialog" aria-label="Swap exercise"><span>${esc(swaps[base.id]>=0&&base.alt[swaps[base.id]]?(base.alt[swaps[base.id]].n||base.alt[swaps[base.id]]):base.n)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`:'';
  const lastTxt=last?`Last time · ${nice(last.date)} · ${ls.map(setTxt).join('  ')}`:'';
  const platesTxt=W=>{let side=(W-20)/2,left=side;const ps=[];for(const p of [20,15,10,5,2.5])while(left>=p-1e-9){ps.push(p);left-=p}return (left>1e-9?'Closest: ':'')+'Each side '+kg(side-left)+' kg'+(ps.length?' = '+ps.map(kg).join(' + '):'')+' · bar 20 kg'};
@@ -915,7 +923,7 @@ function renderStage(){
 }
 function goalOf(x){if(K(x)==='t')return x.r;if(K(x)==='c')return x.dist?`${nSets(x)} × ${x.dist}`:x.r;const l=lastE(x.id),ls=l?.sets?.filter(Boolean)||[],n=nSets(x);if(!ls.length&&x.seed)return x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`${n} × ${x.seed.r}`;if(FIXR[x.id])return `${n} × ${x.r}`;if(K(x)==='r')return `${n} × ${ls.length?Math.max(...ls.map(s=>s.r)):x.r}`;const pg=prog(x,ls);if(pg)return `${pg.w>0?(x.add?'+':'')+kg(pg.w)+' kg':'Bodyweight'} × ${n} × ${pg.r}`;return x.ref!=null?`${x.add?'+':''}${kg(x.ref)} kg × ${n} × ${x.lo}`:`${n} × ${x.r}`}
 function renderList(){
- $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+realN(x)+'/'+n}</span></button></li>`}).join('');
+ $('list').innerHTML=exs().map((x,i,a)=>{const n=nSets(x),d=doneN(x);return (x.later&&!a[i-1]?.later?'<li class="lsep">Later today</li>':'')+`<li><button data-j="${i}" class="${i===idx?'cur':''}${d>=n?' fin':''}"><span class="ln">${esc(x.n)}${goalOf(x)?`<small>${esc(goalOf(x))}</small>`:''}</span><span class="lc">${x.later&&runSkipped()?'Skipped':(d>=n?'✓ ':'')+realN(x)+'/'+n}</span></button>${x.extra&&!d?`<button class="lx" data-xrm="${esc(x.id)}" aria-label="Remove ${esc(x.n)}">✕</button>`:''}</li>`}).join('')+(sess()&&!isMicro()?'<li class="ladd"><button id="addx">+ Add an exercise</button></li>':'');
 }
 const NOSTAT=new Set(['rope_j','jog','sprint_w','sprint_s','run','dynwu']);
 function renderProg(){
@@ -1130,7 +1138,7 @@ function estSecs(list,micro){let g=0,l=0;
  return {g,l}}
 const mins=sec=>Math.max(5,Math.round(sec/300)*5);
 function estFor(id){const s0=sid;sid=id;const p=P.find(q=>q.id===id);let r={g:0,l:0};
- try{const L=p.x.filter(x=>!(low&&!isMicro()&&DRAIN_SKIP.has(x.id))).map(eff);r=estSecs(L,isMicro())}finally{sid=s0}
+ try{const L=withX(p.x,id).filter(x=>!(low&&!isMicro()&&DRAIN_SKIP.has(x.id))).map(eff);r=estSecs(L,isMicro())}finally{sid=s0}
  return r}
 function estTxt(id){const r=estFor(id);return r.g?`~${mins(r.g)} min${r.l?` + sprints ~${mins(r.l)} min`:''}`:(r.l?`~${mins(r.l)} min`:'')}
 function renderSplash(){
@@ -1163,6 +1171,28 @@ function askSkip(){const s=sess();if(!s)return;
   {l:'Short on time → quick gym session (3 key lifts)',f:()=>{closeM();quick=true;idx=0;saveState();render();scrollTo(0,0)}},
   {l:'Just not today',f:()=>modal("So you're telling me you're a bitch?",'',[{l:'Yes',f:doSkip},{l:'Yes',pri:1,f:doSkip}])},
   {l:"No, I'll train",f:closeM}],1)}
+/* add an exercise: pick one or type your own, then sets and reps (the PT's numbers are filled in) */
+function xPool(){const r={k:'r'},H=!!sess()?.home,have=new Set(exs().map(x=>x.id)),L=[];
+ if(H){for(const k of ['upB','upA','back','arms','lowA','lowB'])L.push(...homeX(k));if(EQ.bar)L.push(E('hlr','Hanging Leg Raises',3,'12–15',60,'Posterior pelvic tilt at the top.',r));
+  L.push(E('h_crunch','Crunches',3,'15–25',45,'Slow up, slow down. Squeeze at the top.',r),E('h_legr','Lying leg raises',3,'10–20',45,'Lower back stays on the floor.',r),E('h_rtwist','Russian twists',3,'20–30',45,'Feet off the floor, turn your whole chest.',r))}
+ else P.filter(p=>!p.home&&p.id!=='mA'&&p.id!=='mB').forEach(p=>L.push(...p.x.filter(x=>!x.later&&K(x)!=='t'&&K(x)!=='c')));
+ return L.filter((x,i)=>!have.has(x.id)&&L.findIndex(y=>y.id===x.id)===i)}
+function addX(){const M=$('mb'),L=xPool();let x=null,own=false,s=3,r=12,touched=false;
+ const big=on=>{$('modal').classList.toggle('tall',on)},shut=()=>{big(false);closeM()};
+ const one=()=>{$('mt').textContent='Add an exercise';$('mp').textContent='Just for today. What you log stays in your history.';$('mp').hidden=false;M.classList.add('col');
+  M.innerHTML=`<form class="xown"><input id="xn" maxlength="40" autocomplete="off" placeholder="Type your own" aria-label="Name of the exercise"><button class="pri">Next</button></form><div class="eqrow">${L.map(y=>`<button class="eq sm" data-x="${esc(y.id)}">${esc(y.n)}</button>`).join('')}</div><button data-xx="1">Cancel</button>`};
+ const two=()=>{$('mt').textContent=x.n;$('mp').innerHTML=`<b>PT:</b> ${x.s} sets of ${esc(x.r.replace('/leg',' per leg'))}. Change it if you want.`;
+  const row=(k,l,v)=>`<div class="xst"><span>${l}</span><button data-st="${k}-" aria-label="Less">−</button><b>${v}</b><button data-st="${k}+" aria-label="More">+</button></div>`;
+  M.innerHTML=row('s','Sets',s)+row('r','Reps',touched?r:esc(x.r.replace('/leg','')))+(own?`<div class="eqrow"><button class="eq sm" data-w="1" aria-pressed="${K(x)==='w'}">With weight</button><button class="eq sm" data-w="0" aria-pressed="${K(x)==='r'}">Just reps</button></div>`:'')+`<button class="pri" data-xadd="1">Add it</button><button data-xb="1">← Back</button>`};
+ const use=y=>{x=y;s=y.s;r=y.hi;touched=false;two()};
+ one();big(true);$('modal').hidden=false;
+ M.onsubmit=ev=>{ev.preventDefault();const n=$('xn').value.trim().replace(/\s+/g,' ');if(!n){$('xn').focus();return}const all=exs(),same=all.find(y=>y.n.toLowerCase()===n.toLowerCase());if(same){$('mp').textContent=`${same.n} is already in this workout.`;return}
+  const k=L.find(y=>y.n.toLowerCase()===n.toLowerCase());if(k){own=false;return use(k)}own=true;const id='u_'+n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),last=Object.values(logs).filter(e=>e&&e.ex===id&&e.sets?.some(Boolean)).sort((a,b)=>a.date<b.date?1:-1)[0],nw=last&&last.sets.some(q=>q&&q.w!=null);use(E(id,n[0].toUpperCase()+n.slice(1),3,'10–15',75,'Slow and controlled. Last 1–2 reps should be hard.',nw?{}:{k:'r'}))};
+ $('modal').onclick=ev=>{const t=ev.target;if(t.id==='modal'||t.closest('[data-xx]'))return shut();if(t.closest('[data-xb]'))return one();let b;
+  if(b=t.closest('[data-x]')){own=false;return use(L.find(y=>y.id===b.dataset.x))}
+  if(b=t.closest('[data-st]')){const [k,d]=b.dataset.st;const v=d==='+'?1:-1;if(k==='s')s=Math.min(8,Math.max(1,s+v));else{r=Math.min(100,Math.max(1,r+v));touched=true}return two()}
+  if(b=t.closest('[data-w]')){if(b.dataset.w==='1')delete x.k;else x.k='r';return two()}
+  if(t.closest('[data-xadd]')){const y={...x,s,extra:1};if(touched){y.r=String(r)+(/\/leg/.test(x.r)?'/leg':'');y.lo=y.hi=r;if(y.seed)y.seed={...y.seed,r}}delete y.alt;const before=exs(),over=idx>=before.length||doneN(before[idx])>=nSets(before[idx]);saveX([...extras(sid),y]);if(over)idx=exs().findIndex(q=>q.id===y.id);saveState();shut();render();if(over)$('stage').scrollIntoView({block:'start',behavior:'smooth'})}}}
 function askEquip(go){const base=(sess()?.home)||sid;
  $('mb').classList.add('col');$('mt').textContent='What do you have at home?';$('mp').textContent=/^low/.test(HOMEOF[base]||'')?'Leg day: only dumbbells make a difference here. No dumbbells? Just tap Build: bodyweight works too.':'Tap what you have. No kit? Just tap Build: bodyweight works too.';$('mp').hidden=false;
  const legDay=/^low/.test(HOMEOF[base]||''),it=[['bar','Pull-up bar'],['db','Dumbbells'],['band','Resistance band']].filter(([k])=>!legDay||k==='db'),W=[['light','Light (under 10 kg)'],['medium','10–15 kg'],['heavy','17.5 kg +']];
@@ -1225,7 +1255,7 @@ $('chips').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');i
 function setDay(v){DAY=v&&v<=TODAY?v:TODAY;draft={};const L=exs();idx=L.findIndex(x=>doneN(x)<nSets(x));if(idx<0)idx=L.length;render()}
 
 $('low').addEventListener('change',ev=>{low=ev.target.checked;ready=low?'low':(ready==='low'?'ok':ready);saveState();render()});
-$('list').addEventListener('click',ev=>{const b=ev.target.closest('[data-j]');if(!b)return;idx=+b.dataset.j;saveState();render();$('stage').scrollIntoView({block:'start',behavior:'smooth'})});
+$('list').addEventListener('click',ev=>{if(ev.target.closest('#addx'))return addX();{const r=ev.target.closest('[data-xrm]');if(r){const at=exs()[idx]?.id;saveX(extras(sid).filter(x=>x.id!==r.dataset.xrm));const L=exs(),j=L.findIndex(x=>x.id===at);idx=j>=0?j:nextOpen(L,Math.min(idx,L.length));saveState();render();return}}const b=ev.target.closest('[data-j]');if(!b)return;idx=+b.dataset.j;saveState();render();$('stage').scrollIntoView({block:'start',behavior:'smooth'})});
 $('stage').addEventListener('click',ev=>{
  const t=ev.target.closest('button');if(!t)return;
  if(t.classList.contains('tick'))return tick(+t.dataset.i);
