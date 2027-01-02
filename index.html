@@ -779,18 +779,27 @@ function renderHead(){
  $('lh').hidden=!s;
 }
 /* past workouts of one exercise, oldest first. Easy days don't count */
-function pastSets(id){return Object.values(logs).filter(e=>e&&e.ex===id&&e.date<DAY&&!e.easy&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>e.sets.filter(Boolean))}
+function pastSets(id){return Object.values(logs).filter(e=>e&&e.ex===id&&e.date<DAY&&!e.easy&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{const s=e.sets.filter(Boolean);s.rest=Math.max(0,...s.map(q=>q.b||0))||undefined;return s})}
 /* the PT's rules live in coach.js, shared with Fra's app. Here: what it needs to know about one exercise */
 function copt(x,H=[]){const home=/^h_/.test(x.id),used=Math.max(0,...H.flat().map(s=>s.w||0)),l=Object.values(logs).filter(e=>e&&e.ex===x.id&&e.date<DAY&&e.sets?.some(Boolean)).sort((a,b)=>a.date<b.date?1:-1)[0];let gap=0;if(l){const q=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};gap=Math.round((q(DAY)-q(l.date))/864e5)}
- return {lo:x.lo,hi:x.hi,s:x.s,n:nSets(x),step:x.step||2.5,add:x.add?1:0,bw:bodyW(),gap,...(x.bar?{min:20}:{}),...(home?{max:Math.max(dbMax(),used)}:{}),...(low||isDeload()?{easy:1,light:1}:{})}}
+ return {lo:x.lo,hi:x.hi,s:x.s,n:nSets(x),rest:x.rest||0,step:x.step||2.5,add:x.add?1:0,bw:bodyW(),gap,...(x.bar?{min:20}:{}),...(home?{max:Math.max(dbMax(),used)}:{}),...(low||isDeload()?{easy:1,light:1}:{})}}
 // exercises without weight: one rep more per set than last time, fewer on an easy day
 const repPlan=(x,ls)=>{const L=ls.length?Coach.reps(ls,{n:nSets(x)}):null;return L&&(low||isDeload())?L.map(r=>Math.max(1,r-3)):L};
+// exercises without weight: reps fell after a good first set = rest longer next time
+const restR=x=>x.rest&&K(x)==='r'&&!FIXR[x.id]?Coach.restPlan(pastSets(x.id),{lo:x.lo,rest:x.rest,...(low||isDeload()?{easy:1}:{})}):null;
+/* today's sets for one exercise: the plan, corrected by what he did so far, and how long to rest now */
+function liveOf(x){const ls=lastE(x.id)?.sets?.filter(Boolean)||[],n=nSets(x),e=todayE(x),k=K(x),pg=prog(x,ls);
+ if(k==='w'){const co=pg?pg.o:copt(x),sd0=!ls.length&&x.seed,P0=pg?{w:pg.ws,r:pg.reps,kind:pg.kind,rest:pg.rest}:{w:Array(n).fill(sd0?.w??x.ref??(x.add?0:'')),r:Array(n).fill(sd0?.r??x.lo)};
+  return {pg,LV:Coach.live(P0,Array.from({length:n},(_,i)=>e?.sets?.[i]||null),{...co,skip:Array.from({length:n},(_,i)=>(e?.sk||[]).includes(i)),own:Array.from({length:n},(_,i)=>draft[x.id]?.[i]?.w!=null&&!draft[x.id][i].sf?.w)})}}
+ const q=restR(x),D=e?.sets?.filter(Boolean)||[],d=D[D.length-1],b=Math.max(q?.rest||x.rest||0,0);if(!q||!d||D.length<2||low||isDeload())return {pg,q,LV:null,rest:b};
+ const z=Coach.nextRest(d,true,Math.max(Math.min(x.lo,D[0].r),Math.ceil(D[0].r*.75)),b,{lo:x.lo,rest:x.rest});return {pg,q,LV:null,rest:z.rest,note:z.note.replace(', the weight is fine','').replace(', same weight','').replace(' Same weight.','')}}
+const restOf=x=>{const q=liveOf(x);return q.LV?q.LV.rest||x.rest||0:q.rest};
 const repTxt=(n,L)=>L.every(r=>r===L[0])?`${n} × ${L[0]}`:L.join(', ')+' reps';
 /* today's plan: kg and reps for every set */
 function prog(x,ls){
  if(K(x)!=='w'||!ls.length)return null;
  const h=pastSets(x.id),H=h.length?h:[ls],o=copt(x,H),P=Coach.plan(H,o);if(!P)return null;
- const out=(r,msg,tag,next)=>({w:P.w[0],ws:P.w,reps:r,msg,tag,next,kind:P.kind,o,txt:Coach.text({w:P.w,r},o)});
+ const out=(r,msg,tag,next)=>({w:P.w[0],ws:P.w,reps:r,msg,tag,next,kind:P.kind,rest:P.rest,o,txt:Coach.text({w:P.w,r},o)});
  if(isDeload())return out(P.r.map(r=>Math.max(1,r-3)),`Deload week: ${/^(down|reset|back)$/.test(P.kind)?'a bit lighter':'same weight'}, fewer sets, stop 2–3 reps before you can't. This is where your body catches up and grows.`,'Deload week: easy, controlled reps','');
  if(low)return out(P.r.map(r=>Math.max(1,r-2)),`Drained day: ${/^(down|reset|back)$/.test(P.kind)?'a bit lighter':'same weight'}, a bit fewer reps, stop 2 before you can't. Today is about showing up, not records.`,'Easy day: stop 2 reps short','');
  return out(P.r,P.why,P.tag,P.next);
@@ -832,7 +841,7 @@ function coachNotes(){
  for(const p of P)for(const x of p.x){if(seen.has(x.id))continue;seen.add(x.id);if(K(x)!=='w')continue;const H=Object.values(logs).filter(e=>e&&e.ex===x.id&&!e.easy&&e.sets?.some(Boolean)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>e.sets.filter(Boolean));if(H.length<4)continue;
   const o=copt(x,H),Q=Coach.plan(H,{...o,n:x.s,gap:0,easy:0});
   if(Q&&Q.kind==='reset')out.push(`<b>Stuck:</b> ${esc(x.n)}, 4 workouts without one rep more. Next time you go a bit lighter (${esc(Coach.text(Q,o))}), then past it.`);
-  if(Q&&Q.kind==='stuck')out.push(`<b>Stuck:</b> ${esc(x.n)}, 4 workouts without one rep more. Rest 30–60 s longer between sets.`)}
+  if(Q&&Q.kind==='stuck')out.push(`<b>Stuck:</b> ${esc(x.n)}, 4 workouts without one rep more.${Q.rest>x.rest?` Rest ${mmss(Q.rest)} between sets.`:''}`)}
  const g=groupStats(),mv=Object.values(g.out).flatMap(o=>o.list).sort((a,b)=>b.gain-a.gain).filter(m=>m.gain>0).slice(0,3);
  if(mv.length)out.push(`<b>Moving fastest:</b> ${mv.map(m=>esc(m.n)+' '+pct(m.gain)).join(', ')}.`);
  $('coach').innerHTML=`<h3>Coach notes</h3><ul>${out.map(o=>`<li>${o}</li>`).join('')}</ul>`;
@@ -865,11 +874,7 @@ function renderStage(){
  const x=L[idx],n=nSets(x),e=todayE(x),last=lastE(x.id),ls=last?.sets?.filter(Boolean)||[],k=K(x);
  const unit=x.add?'+kg':'kg';
  let rows='';
- const pg=prog(x,ls);
- // the plan for every set, corrected by what he did so far today
- const co=k==='w'?(pg?pg.o:copt(x)):null,sd0=!ls.length&&x.seed,rp=k==='r'&&!FIXR[x.id]?repPlan(x,ls):null;
- const P0=k==='w'?(pg?{w:pg.ws,r:pg.reps,kind:pg.kind}:{w:Array(n).fill(sd0?.w??x.ref??(x.add?0:'')),r:Array(n).fill(sd0?.r??x.lo)}):null;
- const LV=P0?Coach.live(P0,Array.from({length:n},(_,i)=>e?.sets?.[i]||null),{...co,skip:Array.from({length:n},(_,i)=>(e?.sk||[]).includes(i)),own:Array.from({length:n},(_,i)=>draft[x.id]?.[i]?.w!=null&&!draft[x.id][i].sf?.w)}):null;
+ const LO=liveOf(x),pg=LO.pg,LV=LO.LV,rp=k==='r'&&!FIXR[x.id]?repPlan(x,ls):null,RS=(LV?LV.rest:LO.rest)||x.rest||0;
  for(let i=0;i<n;i++){
   const s=e?.sets?.[i],dr=draft[x.id]?.[i],lp=ls[Math.min(i,ls.length-1)];
   const nw=LV?LV.w[i]:'',w=s?s.w:(dr?.w??(typeof nw==='number'?kg(nw):nw)),r=s?s.r:(dr?.r??(LV?LV.r[i]:FIXR[x.id]?Math.min(lp?.r??x.lo,x.hi):rp?rp[i]:x.seed?.r??x.lo));
@@ -887,9 +892,9 @@ function renderStage(){
  const lastTxt=last?`Last time · ${nice(last.date)} · ${ls.map(setTxt).join('  ')}`:'';
  const platesTxt=W=>{let side=(W-20)/2,left=side;const ps=[];for(const p of [20,15,10,5,2.5])while(left>=p-1e-9){ps.push(p);left-=p}return (left>1e-9?'Closest: ':'')+'Each side '+kg(side-left)+' kg'+(ps.length?' = '+ps.map(kg).join(' + '):'')+' · bar 20 kg'};
  const goal=pg?pg.txt:(x.seed&&!ls.length?(x.seed.w!=null?`${x.add?'+':''}${kg(x.seed.w)} kg × ${n} × ${x.seed.r}`:`Bodyweight × ${n} × ${x.seed.r}`):'');
- const fix=LV&&doneN(x)<n?LV.note:'',stretch=!fix&&pg?pg.next:'',tag=fix?'':(pg?.tag||'');
- const restTxt=x.rest?`rest ${mmss(x.rest)}`:(k==='t'?'timed':'no rest, go straight on');
- const hint=hintFor(x,last);
+ const fix=doneN(x)<n?(LV?LV.note:LO.note||''):'',stretch=!fix&&pg?pg.next:'',tag=fix?'':(pg?.tag||LO.q?.tag||'');
+ const restTxt=x.rest?`rest ${mmss(RS)}`:(k==='t'?'timed':'no rest, go straight on');
+ const hint=(LO.q?.why?LO.q.why+' ':'')+hintFor(x,last);
  let wuh='';
  if(x.wu&&pg&&K(x)==='w'&&doneN(x)===0){
   const W=pg.w,ws=wuSets(x,W),st0=wu[x.id];
@@ -1118,7 +1123,7 @@ function estSecs(list,micro){let g=0,l=0;
   else if(x.id==='jog')t=450+300;
   else if(k==='c')t=n*15+(n-1)*(x.rest||0)+60;
   else{const r=parseInt(String(x.r).split('–').pop())||10,lo=parseInt(x.r)||r,reps=(r+lo)/2;
-   t=n*(reps*3.5+20)+(n-1)*(x.rest||0)+(micro?30:75)+(!micro&&x.wu==='full'?240:!micro&&x.wu==='short'?120:0)}
+   t=n*(reps*3.5+20)+(n-1)*(x.rest?restOf(x):0)+(micro?30:75)+(!micro&&x.wu==='full'?240:!micro&&x.wu==='short'?120:0)}
   if(x.later)l+=t;else g+=t}
  return {g,l}}
 const mins=sec=>Math.max(5,Math.round(sec/300)*5);
@@ -1210,7 +1215,9 @@ function tick(i){
   let set;
   if(kind==='t'||kind==='c')set={r:1,t:1};
   else{const r=num($('r'+i)?.value);if(!(r>0)){$('r'+i)?.focus();return}
-   set={r};if(kind==='w'){const w=num($('w'+i)?.value);set.w=isNaN(w)?0:w}}
+   set={r};if(kind==='w'){const w=num($('w'+i)?.value);set.w=isNaN(w)?0:w}
+   // how long he really rested before this set: time since the last tick, minus the set itself
+   if(DAY===TODAY&&x.rest&&e.t&&e.sets.some(Boolean)){const z=Math.round((Date.now()-e.t)/1000-r*3.5-5);if(z>=20&&z<900)set.z=z}}
   e.sets[i]=set;
   // remember which numbers he typed himself. The PT's own numbers in the other sets may change again
   {const q=draft[x.id]?.[i]||{};typed[k+':'+i]={w:q.w!=null&&!q.sf?.w,r:q.r!=null&&!q.sf?.r};(draft[x.id]||[]).forEach((z,j)=>{if(j===i||!z?.sf)return;if(z.sf.w)delete z.w;if(z.sf.r)delete z.r;delete z.sf})}
@@ -1218,7 +1225,8 @@ function tick(i){
   const tk=k+':'+i,same=tFor===tk&&tEnd>Date.now();
   logs[k]=e;const nx=all?nextOpen(L,idx):idx;
   const lastOne=all&&(!L[nx]||(L[nx].later&&!x.later));if(lastOne&&tEnd)stopTimer();
-  if(x.rest>0&&!same&&!lastOne){tFor=tk;startTimer(x.rest,all?(L[nx]?'Rest · next: '+L[nx].n:'Rest · last set done'):'Rest · then set '+(doneN(x)+1))}
+  const rs=x.rest>0&&!all?restOf(x):x.rest;if(rs>x.rest&&!low&&!isDeload())set.b=rs;
+  if(x.rest>0&&!same&&!lastOne){tFor=tk;startTimer(rs,all?(L[nx]?'Rest · next: '+L[nx].n:'Rest · last set done'):'Rest · then set '+(doneN(x)+1))}
   if(all){idx=nx;saveState();var adv=1;
    if(isMicro()&&idx>=L.length){const g=PLAN[new Date().getDay()][1];if(g){logs[k]=e;sid=pick(g);const G=exs();idx=Math.max(0,G.findIndex(y=>doneN(y)<nSets(y)));saveState();var swapped=1}}}
   if(draft[x.id])delete draft[x.id][i];
