@@ -672,9 +672,8 @@ function initAcct(){
 }
 /* friends: what a friend sees of me. The page itself lives in friends.js */
 const FRK={pullup:'pullw',latraise:'latr'};
-const shareAll=()=>{try{return localStorage.getItem('gym_share')!=='0'}catch(e){return true}};
 function friendFeed(){
- const F={name:'Sebas',days:{},off:{},logs:[]},ws=Object.values(logs).filter(e=>e&&e.type==='bw'&&e.kg>0),L=[],BW=bodyW();F.bw=BW;F.bwk=ws.length>0;if(shareAll()){F.full=1;F.w=ws.map(e=>({d:e.date,kg:e.kg})).sort((a,b)=>a.d<b.d?-1:1);F.inj=[]}
+ const F={name:'Sebas',days:{},off:{},logs:[]},ws=Object.values(logs).filter(e=>e&&e.type==='bw'&&e.kg>0),L=[],BW=bodyW();F.bw=BW;F.bwk=ws.length>0;F.full=1;F.w=ws.map(e=>({d:e.date,kg:e.kg})).sort((a,b)=>a.d<b.d?-1:1);F.inj=[];
  for(const k in logs){const e=logs[k];if(!e||!e.date)continue;if(e.type==='skip'){if(k==='skip__'+e.date&&!e.part)F.off[e.date]='skip';continue}const S=(e.sets||[]).filter(Boolean);if(S.length)L.push([e,S])}
  L.sort((a,b)=>(a[0].t||0)-(b[0].t||0));
  for(const [e,S] of L){const D=F.days[e.date]=F.days[e.date]||{t:[],rows:[]},t=(P.find(p=>p.id===e.s)||{}).t;if(t&&!D.t.includes(t))D.t.push(t);D.rows.push({n:e.n,txt:S.map(setTxt).join(' · ')});
@@ -685,7 +684,7 @@ function friendFeed(){
 let frFrom='train';
 function showFriends(){if(view!=='fr')frFrom=view;view='fr';document.querySelectorAll('nav button').forEach(n=>n.setAttribute('aria-selected','false'));for(const v of['train','prog','hist'])$('v-'+v).hidden=true;$('v-fr').hidden=false;$('timer').hidden=true;$('splash').hidden=true;document.documentElement.style.overflow='';Friends.open();scrollTo(0,0)}
 function goView(v){const b=document.querySelector(`nav [data-v="${v}"]`);if(b)b.click()}
-if(window.Friends)Friends.init({el:()=>$('v-fr'),feed:friendFeed,sb:()=>db,uid:()=>uid,email:()=>uemail,share:shareAll,setShare:v=>{try{localStorage.setItem('gym_share',v?'1':'0')}catch(e){}},back:()=>goView(frFrom)});
+if(window.Friends)Friends.init({el:()=>$('v-fr'),feed:friendFeed,sb:()=>db,uid:()=>uid,email:()=>uemail,share:()=>true,back:()=>goView(frFrom)});
 /* install: tab + splash button */
 let instEvt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;

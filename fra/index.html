@@ -2006,7 +2006,7 @@ function feedOf(){
  if(st.share){const lv={niggle:'Small niggle',bad:'Really hurts',head:'Head knock'},one=x=>({n:x.lvl==='head'?'Head':INJ[x.area]?INJ[x.area].n:'Injury',l:lv[x.lvl]||'',a:x.a,b:x.b||''});F.full=1;F.w=(st.bwlog||[]).map(x=>({d:x.d,kg:x.kg}));F.inj=(st.injs||[]).map(one);if(st.inj&&!F.inj.some(x=>!x.b))F.inj.push(one({...st.inj,a:st.inj.d}))}
  if(st.bugs&&st.bugs.length)F.bugs=st.bugs;
  return F}
-const shareApi={share:()=>st.share==null?null:!!st.share,setShare:v=>{st.share=v?1:0;saveAll()}};
+const shareApi={share:()=>st.share==null?null:!!st.share,setShare:v=>{st.share=v==null?null:v?1:0;saveAll()}};
 let frFrom='train';
 function openFriends(as){if(!st.seenPlan||!$('onb').hidden){toast('Answer the questions first');return}close();if(st.tab!=='fr')frFrom=$('app').hidden?'today':st.tab;st.tab='fr';$('today').hidden=true;$('app').hidden=false;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current','false'));$('main').hidden=true;$('fr').hidden=false;Friends.open(as);scrollTo(0,0)}
 function leaveFriends(){if($('fr').hidden)return;Friends.close();$('fr').hidden=true;$('main').hidden=false}
