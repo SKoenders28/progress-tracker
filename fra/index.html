@@ -2002,11 +2002,12 @@ function drawOv(S){
 // what a friend sees of him. The page itself lives in friends.js, shared with Sebas's app
 function feedOf(){
  const by=dayRows(),bw=parseFloat(String(st.ans.bw||'').replace(',','.')),F={name:'Fra',bw:bw>30?bw:75,bwk:bw>30,days:{},off:{},logs:st.logs.filter(strOk).map(l=>({d:l.d,k:l.id,n:EX[l.id].n.replace(/ \(.*\)/,''),g:GMAP[l.id]||'',t:EX[l.id].t,w:l.w,r:l.r}))};
- for(const d in by){const R=by[d].filter(x=>x.tr);if(R.length)F.days[d]={t:[...new Set(R.map(x=>x.s).filter(Boolean))].join(' + '),rows:R.map(x=>({n:x.n,txt:x.txt}))};else F.off[d]=by[d].some(x=>x.txt==='Feeling ill')?(st.share?'sick':'off'):'skip'}
- if(st.share){const lv={niggle:'Small niggle',bad:'Really hurts',head:'Head knock'},one=x=>({n:x.lvl==='head'?'Head':INJ[x.area]?INJ[x.area].n:'Injury',l:lv[x.lvl]||'',a:x.a,b:x.b||''});F.full=1;F.w=(st.bwlog||[]).map(x=>({d:x.d,kg:x.kg}));F.inj=(st.injs||[]).map(one);if(st.inj&&!F.inj.some(x=>!x.b))F.inj.push(one({...st.inj,a:st.inj.d}))}
+ for(const d in by){const R=by[d].filter(x=>x.tr);if(R.length)F.days[d]={t:[...new Set(R.map(x=>x.s).filter(Boolean))].join(' + '),rows:R.map(x=>({n:x.n,txt:x.txt}))};else F.off[d]=by[d].some(x=>x.txt==='Feeling ill')?(shareOn()?'sick':'off'):'skip'}
+ if(shareOn()){const lv={niggle:'Small niggle',bad:'Really hurts',head:'Head knock'},one=x=>({n:x.lvl==='head'?'Head':INJ[x.area]?INJ[x.area].n:'Injury',l:lv[x.lvl]||'',a:x.a,b:x.b||''});F.full=1;F.w=(st.bwlog||[]).map(x=>({d:x.d,kg:x.kg}));F.inj=(st.injs||[]).map(one);if(st.inj&&!F.inj.some(x=>!x.b))F.inj.push(one({...st.inj,a:st.inj.d}))}
  if(st.bugs&&st.bugs.length)F.bugs=st.bugs;
  return F}
-const shareApi={share:()=>st.share==null?null:!!st.share,setShare:v=>{st.share=v==null?null:v?1:0;saveAll()}};
+const shareOn=()=>st.share!==0;   // Fra told Sebas it's fine (2 Jan 2027). 0 = he said no himself
+const shareApi={share:shareOn,setShare:v=>{st.share=v==null?null:v?1:0;saveAll()}};
 let frFrom='train';
 function openFriends(as){if(!st.seenPlan||!$('onb').hidden){toast('Answer the questions first');return}close();if(st.tab!=='fr')frFrom=$('app').hidden?'today':st.tab;st.tab='fr';$('today').hidden=true;$('app').hidden=false;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current','false'));$('main').hidden=true;$('fr').hidden=false;Friends.open(as);scrollTo(0,0)}
 function leaveFriends(){if($('fr').hidden)return;Friends.close();$('fr').hidden=true;$('main').hidden=false}
