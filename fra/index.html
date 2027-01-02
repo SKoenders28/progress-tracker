@@ -1240,9 +1240,22 @@ const shortNote=p=>{
  const f=st.full;st.full=0;const m=nowMods(p),k=dayL(p).length;st.full=1;const n=dayL(p).length;st.full=f;if(n<=k)return '';
  const why=m.short==='after'?`Class already worked your legs, so this one is mostly upper body. ${nEx(k)} ${k===1?'is':'are'} enough to keep getting stronger, and you recover for tomorrow.`:isSpar()&&!kbDone()?`You spar today. ${nEx(k)} ${k===1?'is':'are'} more than enough, so you don\u2019t go in tired.`:st.ready==='red'?`You\u2019re not fresh today and you also have class. ${nEx(k)} ${k===1?'is':'are'} more than enough.`:`You also have class today. ${nEx(k)} ${k===1?'is':'are'} enough to get stronger, and you still have energy for class.`;
  return `<div class="shn"><b>${f?`You picked the full ${NM(p.id)}`:`Why only ${nEx(k)}?`}</b><p><em>PT:</em> ${f?`Your call. I\u2019d do the short one: ${nEx(k)}, so you have something left for ${kbDone()||st.when==='after'?'tomorrow':'class'}.`:why}</p><b>Do you still want to do the full ${NM(p.id)}?</b><div class="yn2"><button data-full="0" aria-pressed="${!f}">No, keep it short<small>${nEx(k)}</small></button><button data-full="1" aria-pressed="${!!f}">Yes, do it all<small>${nEx(n)}</small></button></div></div>`};
-function est(p){const w=W[p.id];if(!w.ex)return '';
- let t=0;for(const e of dayL(p).flat().filter(e=>!e.opt)){const x=EX[e.id],r=String(e.r||x.r||''),m=r.match(/(\d+)\s*min/),sec=r.match(/(\d+)(?:–(\d+))?\s*s\b/),work=m?+m[1]*60:sec?+(sec[2]||sec[1])*(/side|way/.test(r)?(/way/.test(r)?4:2):1):x.t==='p'?15:40;t+=e.s*work+(e.s-1)*(x.rest||0)+75}
- return '~'+Math.max(5,Math.round(t/300)*5)+' min'}
+// how long it takes: the sets themselves, real rest (a bit over the timer), getting the next exercise ready, a warm-up.
+// Then corrected by how long his own workouts really took (st.pace), so the guess gets better every time he trains
+const fmtT=m=>{m=Math.max(5,Math.round(m/5)*5);return '~'+(m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''))};
+function exSec(e){const x=EX[e.id];if(!x)return 0;const r=String(e.r||x.r||''),two=/^Per (leg|side|arm)/.test(x.cue||'')||/side|\/ leg/.test(r),m=r.match(/(\d+)\s*min/),sec=r.match(/(\d+)(?:–(\d+))?\s*s\b/),
+ work=m?+m[1]*60:sec?+(sec[2]||sec[1])*(/way/.test(r)?4:two?2:1):x.t==='p'?(two?30:15):((x.lo&&x.hi?(x.lo+x.hi)/2:10)*3.5+5)*(two?2:1);
+ return e.s*work+(e.s-1)*((x.rest||0)+(x.rest?15:0))+(e.s===1&&m?30:['w','wb'].includes(x.t)?100:60)}
+const pace=()=>{const L=(st.pace||[]).map(z=>z.r);return L.length?(1+L.reduce((a,b)=>a+b,0))/(1+L.length):1};
+function estMin(p){const L=dayL(p).flat().filter(e=>!e.opt);if(!L.length)return 0;const heavy=L.filter(e=>['w','wb'].includes((EX[e.id]||{}).t)&&EX[e.id].rest>=150).length;
+ return (L.reduce((a,e)=>a+exSec(e),0)+(W[p.id].kind==='gym'&&p.id!=='primer'?240+Math.min(2,heavy)*150:60))*pace()/60}
+function est(p){if(!W[p.id].ex)return '';const m=estMin(p);return m?fmtT(m):''}
+// the clock: runs from his first tick to his last one. A break of more than 15 minutes doesn't count
+function clockTick(){const k=TODAY+'|'+st.pick.id,n=Date.now(),c=st.clock&&st.clock.k===k?st.clock:{k,t:0,a:n},g=(n-c.a)/1000;c.t+=g>0&&g<900?g:0;c.a=n;st.clock=c}
+function paceLearn(day,wid,L){const k=day+'|'+wid,c=st.clock;if(!c||c.k!==k)return 0;
+ const D=L.map(e=>({...e,s:Array.from({length:e.s},(_,i)=>st.done['x'+e.id+'_'+i]).filter(v=>v&&v!=='skip').length})).filter(e=>e.s),n=D.reduce((a,e)=>a+e.s,0),m=D.reduce((a,e)=>a+exSec(e),0),r=c.t/m;
+ if(n<8||r<0.5||r>1.8)return 0;   // too short, or ticked all at once afterwards
+ st.pace=[...(st.pace||[]).filter(z=>z.k!==k),{k,r:Math.round(r*100)/100}].slice(-6);return c.t/60+(W[wid].kind==='gym'?5:1)}
 function exList(p){const own=p.id===st.pick.id;
  return dayL(p).flat().map(e=>{const x=EX[e.id],g=goalOf(e.id,e),r=e.r||x.r||x.lo+'–'+x.hi,w=g&&typeof g.w==='number'&&g.w>0?(x.t==='wb'?'+':'')+g.w+' × ':'',S=Array.from({length:e.s},(_,k)=>own?st.done['x'+e.id+'_'+k]:0),all=S.every(Boolean),dn=all&&S.some(v=>v!=='skip'),part=!all&&S.filter(v=>v&&v!=='skip').length;
   return `<p class="${all?'dn':''}"><b>${dn?'✓ ':''}${x.n.replace(/ \(.*\)/,'')}</b><span>${part?`<em class="prt">${part} of ${e.s} sets done</em>`:all&&!dn?'Skipped':(e.opt&&!dn?'Optional · ':'')+w+e.s+' × '+r}</span></p>`}).join('');
@@ -1635,7 +1648,7 @@ function render(){
  const SK=w.kind==='rest'&&skipTxt();if(SK){m.innerHTML=`<div class="top"><div><h2>${SK.h}</h2><p class="sub">${SK.s}</p></div><button class="wbtn" id="unskip2">Undo</button></div>`;return}
  if(w.kind==='rest'){m.innerHTML=`<div class="top"><div><h2>😴 Rest day</h2><p class="sub">${w.sub}</p></div></div>`;return}
  const L=dayL(p);
- let h=`<div class="top"><div><h2>${NM(p.id)}${st.quick?' · quick':''}</h2><p class="sub">${SUB(p.id,p)}</p></div><button class="wbtn" id="chg2">Change</button></div>`;
+ let h=`<div class="top"><div><h2>${NM(p.id)}${st.quick?' · quick':''}</h2><p class="sub">${SUB(p.id,p)}${est(p)?`<br>${est(p)}`:''}</p></div><button class="wbtn" id="chg2">Change</button></div>`;
  if(headFight())h+=`<div class="note"><b>PT:</b> You had a head knock. ${HF_TXT}</div>`;
  if(p.why)h+=`<div class="note"><b>PT:</b> ${esc(whyNow(p))}</div>`;
  const nmB=b=>b.map(e=>EX[e.id].n).join(' + ');
@@ -1677,7 +1690,7 @@ $('main').addEventListener('click',e=>{
  if(t){const sk0=t.dataset.set,ri=t.closest('.set').querySelector('[data-f="r"]');
   if(st.done[sk0]==='skip'){delete st.done[sk0];render();return}
   if(!st.done[sk0]&&ri&&ri.value.trim()!==''&&parseFloat(ri.value.replace(',','.'))===0){st.done[sk0]='skip';if(st.vals[sk0])delete st.vals[sk0].r;render();if(tEnd>Date.now()){const nb=document.querySelector('[data-set][aria-pressed="false"]');if(nb)$('tlabel').textContent='Rest · then set '+(+nb.dataset.set.split('_').pop()+1);else $('tlabel').textContent='Rest · next: '+nextName([...document.querySelectorAll('[data-set]')].pop())}autoNext();return}
-  const on=!st.done[t.dataset.set];st.done[t.dataset.set]=on;if(on){const v=st.vals[sk0]={...st.vals[sk0]},f0=v.sf||{};v.ty={w:v.w!=null&&!f0.w,r:v.r!=null&&!f0.r};delete v.sf;
+  const on=!st.done[t.dataset.set];st.done[t.dataset.set]=on;if(on){clockTick();const v=st.vals[sk0]={...st.vals[sk0]},f0=v.sf||{};v.ty={w:v.w!=null&&!f0.w,r:v.r!=null&&!f0.r};delete v.sf;
    // the PT's own numbers in the other sets may change again, the ones he typed stay
    const ex=sk0.replace(/_\d+$/,'_');for(const k in st.vals)if(k!==sk0&&k.startsWith(ex)&&!st.done[k]&&st.vals[k].sf){const z=st.vals[k];if(z.sf.w)delete z.w;if(z.sf.r)delete z.r;delete z.sf}
    t.closest('.set').querySelectorAll('input').forEach(i=>{if(i.value.trim()!=='')v[i.dataset.f]=i.value});v.lt=t.dataset.lt?1:0;v.er=t.dataset.er||''}else{const v=st.vals[sk0];if(v&&v.ty)v.sf={w:!v.ty.w,r:!v.ty.r}}if(!on&&st.redoing&&!Object.values(st.done).some(Boolean)){endRedo();dropWk(TODAY,st.pick.id);toast('Nothing ticked, so it\u2019s off your calendar')}t.setAttribute('aria-pressed',on);t.closest('.set').classList.toggle('done',on);t.closest('.set').querySelectorAll('input').forEach(i=>{i.readOnly=on;if(on){i.tabIndex=-1;i.blur()}else i.removeAttribute('tabindex')});if(on&&+t.dataset.rest&&!(tEnd>Date.now()&&tFor===t.dataset.set)){tFor=t.dataset.set;timer(+t.dataset.rest,t)}fillSets();const pl=document.querySelector('.pli.on i');if(pl){const S=[...document.querySelectorAll('.slide [data-set]')].map(b=>st.done[b.dataset.set]),d=S.filter(v=>v&&v!=='skip').length,z=S.filter(v=>v==='skip').length;pl.textContent=cntTxt(d,z,S.length);pl.closest('.pli').classList.toggle('done',d>0&&d+z===S.length)}autoNext();return}
@@ -1726,7 +1739,8 @@ function commit(day,p,L){
  const tot=L.filter(e=>!e.opt).reduce((a,e)=>a+e.s,0),part=W[p.id].kind==='gym'&&(sets<tot/2||(p.id==='own'&&sets<6));
  const H={d:day,k:W[p.id].kind,...(part?{part:1}:{}),t:NM(p.id)+(st.quick?' · quick':'')+(L.some(e=>e.light)||nowMods(p).lightLegs?' (light legs)':''),w:p.id,real:1,...(p.id==='own'&&L.some(e=>['legs','power'].includes(jobOf(e.id))&&e.id!=='clap')?{lg:1}:{})};
  st.hist=st.hist.filter(x=>!(x.d===day&&x.k==='skip'));const at=st.hist.findIndex(mine);if(at>=0)st.hist[at]=H;else st.hist.push(H);st.hist.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
- delete st.redoing;return {d:day,w:p.id,rows,est:est(p),sets,ups,snap:{pick:p,done:{...st.done},vals,idx:st.idx,quick:st.quick,full:st.full,when:st.when,prog0}};
+ const took=paceLearn(day,p.id,L);
+ delete st.redoing;return {d:day,w:p.id,rows,est:took?'Took '+fmtT(took):est(p),sets,ups,snap:{pick:p,done:{...st.done},vals,idx:st.idx,quick:st.quick,full:st.full,when:st.when,prog0}};
 }
 // takes a whole workout out of a day
 function dropWk(d,w){
